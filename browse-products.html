@@ -39,6 +39,7 @@
         .browse-main-wrapper {
             display: flex;
             gap: 1rem;
+            align-items: flex-start;
         }
 
         .browse-controls {
@@ -47,7 +48,9 @@
             gap: 1.5rem;
             width: 260px; /* increased width for filters */
             flex-shrink: 0;
-            transform: translateX(-12px); /* shift slightly to the left */
+            align-items: flex-start;
+            margin-left: 0;
+            transform: none;
         }
 
         .browse-filter {
@@ -109,13 +112,14 @@
         /* Products Grid */
         .products-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            grid-template-columns: repeat(3, 1fr); /* exactly 3 cards per row */
             gap: 1.5rem;
             margin-bottom: 3rem;
         }
 
         .product-card {
             background: var(--color-white);
+            min-width: 340px; /* ensure cards are wide */
             border-radius: 12px;
             overflow: hidden;
             box-shadow: var(--shadow-soft);
@@ -490,7 +494,7 @@
             }
 
             .product-image-container {
-                height: 250px;
+                height: 100px;
             }
 
             .modal-gallery {
@@ -519,8 +523,7 @@
     <!-- MAIN CONTENT -->
     <div class="browse-container">
         <div class="browse-header">
-            <h1>Browse Products</h1>
-            <p>Discover amazing second-hand items available in your area</p>
+            <!-- Removed Browse Products header and description as requested -->
         </div>
 
         <div class="browse-main-wrapper">
