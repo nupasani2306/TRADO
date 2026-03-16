@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="{{ url_for('static_assets', filename='styles.css') }}">
 
     <style>
         .cart-page {
@@ -206,16 +206,16 @@
 <body>
     <nav>
         <div class="nav-container container">
-            <a class="nav-logo" href="home.html">TRADO</a>
+            <a class="nav-logo" href="{{ url_for('home') }}">TRADO</a>
             <ul class="nav-links">
-                <li><a href="browse-products.html">Browse</a></li>
-                <li><a href="add-item.html">Sell</a></li>
-                <li><a href="profile.html">Profile</a></li>
-                <li><a href="whishlist.html">Whishlist</a></li>
+                <li><a href="{{ url_for('browse_products') }}">Browse</a></li>
+                <li><a href="{{ url_for('add_item') }}">Sell</a></li>
+                <li><a href="{{ url_for('profile') }}">Profile</a></li>
+                <li><a href="{{ url_for('wishlist') }}">Whishlist</a></li>
             </ul>
             <div class="nav-buttons">
-                <a class="btn-login" href="login.html">Login</a>
-                <a class="btn-signup" href="signup.html">Sign up</a>
+                <a class="btn-login" href="{{ url_for('login') }}">Login</a>
+                <a class="btn-signup" href="{{ url_for('signup') }}">Sign up</a>
             </div>
         </div>
     </nav>
@@ -239,10 +239,10 @@
 
                 <div class="cart-card" id="wishlistItems">
                     <article class="cart-item" data-price="1950">
-                        <div class="item-image">💻</div>
+                        <div class="item-image">ðŸ’»</div>
                         <div>
                             <p class="item-name">Used HP EliteBook 840</p>
-                            <p class="item-meta">Qty: 1 · Condition: Good</p>
+                            <p class="item-meta">Qty: 1 Â· Condition: Good</p>
                             <div class="item-details">
                                 <span>Category: Laptops</span>
                                 <span>Seller: Rahul Verma</span>
@@ -250,17 +250,17 @@
                             </div>
                         </div>
                         <div class="item-actions">
-                            <p class="item-price">₹1,950.00</p>
+                            <p class="item-price">â‚¹1,950.00</p>
                             <button type="button" class="btn-chat" data-seller="Rahul Verma" data-phone="919876543210" data-product="Used HP EliteBook 840">Chat with Seller</button>
                             <button type="button" class="btn-delete">Delete</button>
                         </div>
                     </article>
 
                     <article class="cart-item" data-price="650">
-                        <div class="item-image">🎧</div>
+                        <div class="item-image">ðŸŽ§</div>
                         <div>
                             <p class="item-name">Sony Wireless Headphones</p>
-                            <p class="item-meta">Qty: 1 · Condition: Like New</p>
+                            <p class="item-meta">Qty: 1 Â· Condition: Like New</p>
                             <div class="item-details">
                                 <span>Category: Audio</span>
                                 <span>Seller: Priya Shah</span>
@@ -268,7 +268,7 @@
                             </div>
                         </div>
                         <div class="item-actions">
-                            <p class="item-price">₹650.00</p>
+                            <p class="item-price">â‚¹650.00</p>
                             <button type="button" class="btn-chat" data-seller="Priya Shah" data-phone="919812345678" data-product="Sony Wireless Headphones">Chat with Seller</button>
                             <button type="button" class="btn-delete">Delete</button>
                         </div>
@@ -280,15 +280,15 @@
                 <h3>Order Summary</h3>
                 <div class="summary-row">
                     <span id="itemsCount">Items (2)</span>
-                    <span id="subtotalAmount">₹2,600.00</span>
+                    <span id="subtotalAmount">â‚¹2,600.00</span>
                 </div>
                 <div class="summary-row">
                     <span>Delivery</span>
-                    <span id="deliveryAmount">₹35.00</span>
+                    <span id="deliveryAmount">â‚¹35.00</span>
                 </div>
                 <div class="summary-row summary-total">
                     <span>Total</span>
-                    <span id="totalAmount">₹2,635.00</span>
+                    <span id="totalAmount">â‚¹2,635.00</span>
                 </div>
                 <button type="button" class="btn-primary checkout-btn">Proceed to Checkout</button>
             </aside>
@@ -304,7 +304,7 @@
             const totalAmount = document.getElementById('totalAmount');
 
             function formatINR(amount) {
-                return `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                return `â‚¹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
             }
 
             function updateSummary() {

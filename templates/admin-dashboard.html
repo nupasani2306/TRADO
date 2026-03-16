@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="{{ url_for('static_assets', filename='styles.css') }}">
 
     <style>
         .admin-page {
@@ -189,17 +189,17 @@
 <body>
     <nav>
         <div class="nav-container container">
-            <a class="nav-logo" href="home.html">TRADO</a>
+            <a class="nav-logo" href="{{ url_for('home') }}">TRADO</a>
             <ul class="nav-links">
-                <li><a href="browse-products.html">Browse</a></li>
-                <li><a href="add-item.html">Sell</a></li>
-                <li><a href="profile.html">Profile</a></li>
-                <li><a href="whishlist.html">Whishlist</a></li>
-                <li><a href="admin-dashboard.html">Admin</a></li>
+                <li><a href="{{ url_for('browse_products') }}">Browse</a></li>
+                <li><a href="{{ url_for('add_item') }}">Sell</a></li>
+                <li><a href="{{ url_for('profile') }}">Profile</a></li>
+                <li><a href="{{ url_for('wishlist') }}">Whishlist</a></li>
+                <li><a href="{{ url_for('admin_dashboard') }}">Admin</a></li>
             </ul>
             <div class="nav-buttons">
-                <a class="btn-login" href="login.html">Login</a>
-                <a class="btn-signup" href="signup.html">Sign up</a>
+                <a class="btn-login" href="{{ url_for('login') }}">Login</a>
+                <a class="btn-signup" href="{{ url_for('signup') }}">Sign up</a>
             </div>
         </div>
     </nav>
@@ -364,14 +364,14 @@
                         <tbody>
                             <tr>
                                 <td>DSP-309</td>
-                                <td>Buyer: Vikram · Seller: Aman</td>
-                                <td>₹8,200.00</td>
+                                <td>Buyer: Vikram Â· Seller: Aman</td>
+                                <td>â‚¹8,200.00</td>
                                 <td><span class="status-badge status-progress">In Review</span></td>
                             </tr>
                             <tr>
                                 <td>DSP-308</td>
-                                <td>Buyer: Meera · Seller: Pooja</td>
-                                <td>₹2,150.00</td>
+                                <td>Buyer: Meera Â· Seller: Pooja</td>
+                                <td>â‚¹2,150.00</td>
                                 <td><span class="status-badge status-resolved">Resolved</span></td>
                             </tr>
                         </tbody>

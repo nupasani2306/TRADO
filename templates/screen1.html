@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -179,7 +179,7 @@
                 <li><a href="#">BUY</a></li>
                 <li><a href="#">SELL</a></li>
                 <li><a href="#">About</a></li>
-                <li><a href="login.html">Login / Sign Up</a></li>
+                <li><a href="{{ url_for('login') }}">Login / Sign Up</a></li>
             </ul>
         </nav>
     </header>
@@ -190,8 +190,8 @@
                 <h1>Buy & Sell Second-Hand Goods Easily</h1>
                 <p>Promote sustainability and affordability by trading pre-loved items in our secure marketplace.</p>
                 <div class="buttons">
-                    <a href="login.html" class="button">Start Buying</a>
-                    <a href="login.html" class="button">Start Selling</a>
+                    <a href="{{ url_for('login') }}" class="button">Start Buying</a>
+                    <a href="{{ url_for('login') }}" class="button">Start Selling</a>
                 </div>
             </div>
         </section>
@@ -233,3 +233,4 @@
     </footer>
 </body>
 </html>
+

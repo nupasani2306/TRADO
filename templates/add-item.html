@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="{{ url_for('static_assets', filename='styles.css') }}">
 
     <style>
         /* ========================================
@@ -349,15 +349,15 @@
     <!-- NAVIGATION BAR -->
     <nav>
         <div class="nav-container">
-            <a href="home.html" class="nav-logo">TRADO</a>
+            <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
             <ul class="nav-links">
-                <li><a href="home.html">Home</a></li>
-                <li><a href="browse-products.html">BUY</a></li>
-                <li><a href="add-item.html">SELL</a></li>
+                <li><a href="{{ url_for('home') }}">Home</a></li>
+                <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
+                <li><a href="{{ url_for('add_item') }}">SELL</a></li>
                 <li><a href="#about">About</a></li>
             </ul>
             <div class="nav-buttons">
-                <a href="login.html" class="btn-login">Login</a>
+                <a href="{{ url_for('login') }}" class="btn-login">Login</a>
             </div>
         </div>
     </nav>
@@ -371,7 +371,7 @@
 
         <form class="add-item-form" id="addItemForm">
             <div class="success-message" id="successMessage">
-                ✓ Product added successfully! Redirecting to browse products...
+                âœ“ Product added successfully! Redirecting to browse products...
             </div>
 
             <!-- PRODUCT INFORMATION SECTION -->
@@ -447,7 +447,7 @@
                     <div class="file-input-wrapper">
                         <label for="fileInput" class="file-input-label" id="fileInputLabel">
                             <div class="upload-text">
-                                <p>📷 Drag and drop images here or click to select</p>
+                                <p>ðŸ“· Drag and drop images here or click to select</p>
                                 <span>Supported formats: JPG, PNG, GIF (Max 5MB per image)</span>
                             </div>
                         </label>
@@ -548,7 +548,7 @@
                     previewItem.className = 'image-preview-item';
                     previewItem.innerHTML = `
                         <img src="${e.target.result}" alt="Preview ${index + 1}">
-                        <button type="button" class="image-preview-remove" onclick="removeImage(${index})">×</button>
+                        <button type="button" class="image-preview-remove" onclick="removeImage(${index})">Ã—</button>
                     `;
                     imagePreviewGrid.appendChild(previewItem);
                 };
@@ -721,3 +721,4 @@
     </script>
 </body>
 </html>
+

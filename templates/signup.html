@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -560,15 +560,15 @@
     <!-- NAVIGATION BAR -->
     <nav>
         <div class="nav-container">
-            <a href="home.html" class="nav-logo">TRADO</a>
+            <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
             <ul class="nav-links">
-                <li><a href="home.html">Home</a></li>
+                <li><a href="{{ url_for('home') }}">Home</a></li>
                 <li><a href="#browse">Browse</a></li>
                 <li><a href="#about">About</a></li>
                 <li><a href="#contact">Contact</a></li>
             </ul>
             <div class="nav-buttons">
-                <a href="login.html" class="btn-login">Login</a>
+                <a href="{{ url_for('login') }}" class="btn-login">Login</a>
             </div>
         </div>
     </nav>
@@ -579,14 +579,14 @@
             <!-- LEFT SIDE - IMAGE & BENEFITS -->
             <div class="signup-info">
                 <div class="signup-image-container">
-                    <img src="signup.png" alt="Join TRADO Marketplace" class="signup-image">
+                    <img src="{{ url_for('static_assets', filename='signup.png') }}" alt="Join TRADO Marketplace" class="signup-image">
                 </div>
                 <h2>Join TRADO Today</h2>
                 <p>Create your account and start buying or selling second-hand items with confidence and ease.</p>
 
                 <div class="benefits">
                     <div class="benefit-item">
-                        <div class="benefit-icon">•</div>
+                        <div class="benefit-icon">â€¢</div>
                         <div>
                             <h3>Secure & Safe</h3>
                             <p>Your data is encrypted and protected with industry-standard security.</p>
@@ -594,7 +594,7 @@
                     </div>
 
                     <div class="benefit-item">
-                        <div class="benefit-icon">•</div>
+                        <div class="benefit-icon">â€¢</div>
                         <div>
                             <h3>Get Started Quickly</h3>
                             <p>Create a profile in minutes and start trading immediately.</p>
@@ -602,7 +602,7 @@
                     </div>
 
                     <div class="benefit-item">
-                        <div class="benefit-icon">•</div>
+                        <div class="benefit-icon">â€¢</div>
                         <div>
                             <h3>User Ratings</h3>
                             <p>Build trust with verified reviews and ratings from the community.</p>
@@ -610,7 +610,7 @@
                     </div>
 
                     <div class="benefit-item">
-                        <div class="benefit-icon">•</div>
+                        <div class="benefit-icon">â€¢</div>
                         <div>
                             <h3>Direct Messaging</h3>
                             <p>Connect directly with buyers and sellers without sharing your phone number.</p>
@@ -625,7 +625,7 @@
                 <p class="form-subtitle">Fill in your details to get started</p>
 
                 <div class="success-message" id="successMessage">
-                    ✓ Account created successfully! Redirecting...
+                    âœ“ Account created successfully! Redirecting...
                 </div>
 
                 <form id="signupForm">
@@ -772,7 +772,7 @@
 
                     <!-- LOGIN LINK -->
                     <div class="login-link">
-                        Already have an account? <a href="login.html">Login here</a>
+                        Already have an account? <a href="{{ url_for('login') }}">Login here</a>
                     </div>
                 </form>
             </div>

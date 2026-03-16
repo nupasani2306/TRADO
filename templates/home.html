@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -575,13 +575,13 @@
             <a href="#" class="nav-logo">TRADO</a>
             <ul class="nav-links">
                 <li><a href="#home">Home</a></li>
-                <li><a href="browse-products.html">BUY</a></li>
-                <li><a href="add-item.html">SELL</a></li>
+                <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
+                <li><a href="{{ url_for('add_item') }}">SELL</a></li>
                 <li><a href="#about">About</a></li>
             </ul>
             <div class="nav-buttons">
-                <a href="login.html" class="btn-login">Login</a>
-                <a href="signup.html" class="btn-signup">Sign Up</a>
+                <a href="{{ url_for('login') }}" class="btn-login">Login</a>
+                <a href="{{ url_for('signup') }}" class="btn-signup">Sign Up</a>
             </div>
         </div>
     </nav>
@@ -595,11 +595,11 @@
                 <h1>Buy & Sell Second-Hand Goods Easily</h1>
                 <p>Discover a sustainable marketplace where you can find amazing pre-loved items at great prices or sell your unused goods. Save money, reduce waste, and join a community of conscious consumers.</p>
                 <div class="hero-buttons">
-                    <a href="login.html" class="btn-primary">Start Buying</a>
-                    <a href="login.html" class="btn-secondary">Start Selling</a>
+                    <a href="{{ url_for('login') }}" class="btn-primary">Start Buying</a>
+                    <a href="{{ url_for('login') }}" class="btn-secondary">Start Selling</a>
                 </div>
             </div>
-            <img src="home2.png" alt="TRADO Marketplace" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 4px solid white;">
+            <img src="{{ url_for('static_assets', filename='home2.png') }}" alt="TRADO Marketplace" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 4px solid white;">
         </div>
     </section>
 

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -7,20 +7,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="{{ url_for('static_assets', filename='styles.css') }}">
 </head>
 <body>
     <nav>
         <div class="nav-container container">
-            <a class="nav-logo" href="home.html">TRADO</a>
+            <a class="nav-logo" href="{{ url_for('home') }}">TRADO</a>
             <ul class="nav-links">
-                <li><a href="browse-products.html">Browse</a></li>
-                <li><a href="add-item.html">Sell</a></li>
-                <li><a href="profile.html">Profile</a></li>
+                <li><a href="{{ url_for('browse_products') }}">Browse</a></li>
+                <li><a href="{{ url_for('add_item') }}">Sell</a></li>
+                <li><a href="{{ url_for('profile') }}">Profile</a></li>
             </ul>
             <div class="nav-buttons">
-                <a class="btn-login" href="login.html">Login</a>
-                <a class="btn-signup" href="signup.html">Sign up</a>
+                <a class="btn-login" href="{{ url_for('login') }}">Login</a>
+                <a class="btn-signup" href="{{ url_for('signup') }}">Sign up</a>
             </div>
         </div>
     </nav>
@@ -35,7 +35,7 @@
                     <div style="padding:1.25rem;display:flex;flex-direction:column;align-items:center;gap:0.75rem;">
                         <div id="profilePhotoWrapper" style="width:140px;height:140px;border-radius:50%;overflow:hidden;background:var(--color-grey-light);display:flex;align-items:center;justify-content:center;">
                             <img id="profilePreview" src="" alt="Profile photo" style="width:100%;height:100%;object-fit:cover;display:none;">
-                            <span id="profilePlaceholder" style="color:var(--color-green-dark);font-size:2.25rem;">👤</span>
+                            <span id="profilePlaceholder" style="color:var(--color-green-dark);font-size:2.25rem;">ðŸ‘¤</span>
                         </div>
 
                         <div style="display:flex;gap:0.5rem;">
@@ -112,7 +112,7 @@
         </div>
     </main>
 
-    <script src="script.js"></script>
+    <script src="{{ url_for('static_assets', filename='script.js') }}"></script>
     <script>
             document.addEventListener('DOMContentLoaded', () => {
                 // populate existing data
@@ -205,3 +205,4 @@
     </script>
 </body>
 </html>
+

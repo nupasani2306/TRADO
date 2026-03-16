@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="{{ url_for('static_assets', filename='styles.css') }}">
 
     <style>
         /* ========================================
@@ -185,6 +185,7 @@
             margin-bottom: 0.5rem;
             line-height: 1.4;
             display: -webkit-box;
+            line-clamp: 2;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
@@ -203,6 +204,7 @@
             margin-bottom: 0.75rem;
             line-height: 1.4;
             display: -webkit-box;
+            line-clamp: 2;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
@@ -507,15 +509,15 @@
     <!-- NAVIGATION BAR -->
     <nav>
         <div class="nav-container">
-            <a href="home.html" class="nav-logo">TRADO</a>
+            <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
             <ul class="nav-links">
-                <li><a href="home.html">Home</a></li>
-                <li><a href="browse-products.html">BUY</a></li>
-                <li><a href="add-item.html">SELL</a></li>
+                <li><a href="{{ url_for('home') }}">Home</a></li>
+                <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
+                <li><a href="{{ url_for('add_item') }}">SELL</a></li>
                 <li><a href="#about">About</a></li>
             </ul>
             <div class="nav-buttons">
-                <a href="login.html" class="btn-login">Login</a>
+                <a href="{{ url_for('login') }}" class="btn-login">Login</a>
             </div>
         </div>
     </nav>
@@ -551,7 +553,7 @@
                     </select>
                 </div>
 
-                <a href="add-item.html" class="btn-add-item">+ Add Item</a>
+                <a href="{{ url_for('add_item') }}" class="btn-add-item">+ Add Item</a>
             </div>
 
             <!-- CONTENT -->
@@ -565,7 +567,7 @@
                 <div class="empty-state" id="emptyState" style="display: none;">
                     <h2>No products found</h2>
                     <p>Be the first to list an item or adjust your filters to see more products.</p>
-                    <a href="add-item.html" class="btn-start-selling">Start Selling</a>
+                    <a href="{{ url_for('add_item') }}" class="btn-start-selling">Start Selling</a>
                 </div>
             </div>
         </div>
@@ -625,7 +627,7 @@
                     productTitle: 'Vintage Leather Jacket',
                     price: 79.99,
                     description: 'A stylish vintage leather jacket in good condition. Classic fit and warm lining.',
-                    images: ['lj.jpg'],
+                    images: ['{{ url_for("static_assets", filename="lj.jpg") }}'],
                     dateAdded: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
                     category: 'Clothing',
                     condition: 'Good',
@@ -637,7 +639,7 @@
                     productTitle: 'Samsung Galaxy S10',
                     price: 149.99,
                     description: 'Unlocked Samsung Galaxy S10. Minor scratches on the back but fully functional.',
-                    images: ['s10.jpg'],
+                    images: ['{{ url_for("static_assets", filename="s10.jpg") }}'],
                     dateAdded: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000).toISOString(),
                     category: 'Electronics',
                     condition: 'Fair',
@@ -649,7 +651,7 @@
                     productTitle: 'Ikea Coffee Table',
                     price: 39.5,
                     description: 'Simple and sturdy coffee table from Ikea. A few scuffs but structurally fine.',
-                    images: ['ct.jpg'],
+                    images: ['{{ url_for("static_assets", filename="ct.jpg") }}'],
                     dateAdded: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString(),
                     category: 'Furniture',
                     condition: 'Good',
@@ -702,7 +704,7 @@
             
             card.innerHTML = `
                 <div class="product-image-container">
-                    <img src="${imageUrl}" alt="${product.productTitle}" class="product-image" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCBmaWxsPSIjZTBl0gZiIiB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjIwIiBmaWxsPSIjOTlhIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+SW1hZ2Ugbm90IGxvYWRlZDwvdGV4dD48L3N2Zz4='">
+                    <img src="${imageUrl}" alt="${product.productTitle}" class="product-image" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCBmaWxsPSIjNGZiNTg4IiB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjI0IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iIGZvbnQtd2VpZ2h0PSJib2xkIj5Qcm9kdWN0PC90ZXh0Pjwvc3ZnPg=='">
                     <span class="product-condition-badge">${product.condition || 'N/A'}</span>
                 </div>
                 <div class="product-card-content">
@@ -862,3 +864,4 @@
     </script>
 </body>
 </html>
+
