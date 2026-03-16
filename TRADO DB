@@ -1,0 +1,163 @@
+TRADO - PostgreSQL Tables Needed
+
+1) users
+- id (bigserial, pk)
+- first_name (varchar)
+- last_name (varchar)
+- email (varchar, unique, not null)
+- phone (varchar)
+- password_hash (text, not null)
+- role (varchar, default 'user') -- user/admin
+- account_type (varchar) -- buyer/seller/both
+- birth_date (date)
+- is_active (boolean, default true)
+- is_email_verified (boolean, default false)
+- created_at (timestamptz, default now())
+- updated_at (timestamptz, default now())
+
+2) user_profiles
+- user_id (bigint, pk, fk -> users.id)
+- profile_image_url (text)
+- bio (text)
+- address_line (text)
+- city (varchar)
+- state (varchar)
+- postal_code (varchar)
+- country_code (varchar(2))
+- created_at (timestamptz, default now())
+- updated_at (timestamptz, default now())
+
+3) categories
+- id (bigserial, pk)
+- name (varchar, unique, not null)
+- slug (varchar, unique, not null)
+- is_active (boolean, default true)
+- created_at (timestamptz, default now())
+
+4) products
+- id (bigserial, pk)
+- seller_id (bigint, fk -> users.id, not null)
+- category_id (bigint, fk -> categories.id)
+- title (varchar, not null)
+- description (text, not null)
+- condition (varchar, not null) -- new/like_new/good/fair/poor
+- price (numeric(12,2), not null)
+- currency_code (varchar(3), default 'INR')
+- location_text (varchar)
+- contact_phone (varchar)
+- status (varchar, default 'active') -- active/sold/hidden/deleted
+- created_at (timestamptz, default now())
+- updated_at (timestamptz, default now())
+
+5) product_images
+- id (bigserial, pk)
+- product_id (bigint, fk -> products.id, not null)
+- image_url (text, not null)
+- sort_order (int, default 0)
+- created_at (timestamptz, default now())
+
+6) wishlists
+- id (bigserial, pk)
+- user_id (bigint, fk -> users.id, not null)
+- product_id (bigint, fk -> products.id, not null)
+- created_at (timestamptz, default now())
+- unique(user_id, product_id)
+
+7) conversations
+- id (bigserial, pk)
+- product_id (bigint, fk -> products.id)
+- buyer_id (bigint, fk -> users.id, not null)
+- seller_id (bigint, fk -> users.id, not null)
+- status (varchar, default 'open') -- open/closed/blocked
+- created_at (timestamptz, default now())
+- updated_at (timestamptz, default now())
+
+8) messages
+- id (bigserial, pk)
+- conversation_id (bigint, fk -> conversations.id, not null)
+- sender_id (bigint, fk -> users.id, not null)
+- message_text (text, not null)
+- sent_at (timestamptz, default now())
+- is_read (boolean, default false)
+
+9) product_reviews
+- id (bigserial, pk)
+- product_id (bigint, fk -> products.id, not null)
+- reviewer_id (bigint, fk -> users.id, not null)
+- reviewee_id (bigint, fk -> users.id, not null)
+- rating (int, not null) -- check 1..5
+- review_text (text)
+- created_at (timestamptz, default now())
+- unique(product_id, reviewer_id, reviewee_id)
+
+10) reports
+- id (bigserial, pk)
+- reporter_id (bigint, fk -> users.id, not null)
+- product_id (bigint, fk -> products.id)
+- reported_user_id (bigint, fk -> users.id)
+- reason (varchar, not null)
+- details (text)
+- status (varchar, default 'open') -- open/reviewing/resolved/rejected
+- priority (varchar, default 'medium') -- low/medium/high
+- created_at (timestamptz, default now())
+- updated_at (timestamptz, default now())
+
+11) complaints
+- id (bigserial, pk)
+- complaint_code (varchar, unique) -- e.g. CMP-1021
+- user_id (bigint, fk -> users.id, not null)
+- complaint_type (varchar, not null) -- payment/delivery/account/seller_conduct
+- title (varchar)
+- complaint_text (text, not null)
+- priority (varchar, default 'medium')
+- status (varchar, default 'open') -- open/in_progress/resolved
+- assigned_admin_id (bigint, fk -> users.id)
+- created_at (timestamptz, default now())
+- resolved_at (timestamptz)
+
+12) disputes
+- id (bigserial, pk)
+- dispute_code (varchar, unique) -- e.g. DSP-309
+- buyer_id (bigint, fk -> users.id, not null)
+- seller_id (bigint, fk -> users.id, not null)
+- product_id (bigint, fk -> products.id)
+- amount (numeric(12,2), not null)
+- reason (text)
+- status (varchar, default 'in_review') -- in_review/resolved/rejected
+- created_at (timestamptz, default now())
+- resolved_at (timestamptz)
+
+13) refunds
+- id (bigserial, pk)
+- dispute_id (bigint, fk -> disputes.id, not null)
+- payer_id (bigint, fk -> users.id)
+- payee_id (bigint, fk -> users.id)
+- amount (numeric(12,2), not null)
+- status (varchar, default 'pending') -- pending/approved/paid/rejected
+- processed_by_admin_id (bigint, fk -> users.id)
+- processed_at (timestamptz)
+- created_at (timestamptz, default now())
+
+14) auth_sessions
+- id (bigserial, pk)
+- user_id (bigint, fk -> users.id, not null)
+- refresh_token_hash (text, not null)
+- user_agent (text)
+- ip_address (inet)
+- expires_at (timestamptz, not null)
+- created_at (timestamptz, default now())
+- revoked_at (timestamptz)
+
+15) audit_logs
+- id (bigserial, pk)
+- actor_user_id (bigint, fk -> users.id)
+- action (varchar, not null) -- complaint_resolved, listing_removed, etc.
+- entity_type (varchar, not null) -- product/user/complaint/dispute/refund
+- entity_id (bigint)
+- metadata (jsonb)
+- created_at (timestamptz, default now())
+
+Notes
+- Store image files in cloud/object storage and save only URLs in DB.
+- Add indexes on products(category_id), products(created_at), complaints(status), reports(status), disputes(status).
+- For production auth, never store plain passwords; only password_hash.

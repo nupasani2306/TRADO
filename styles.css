@@ -1,0 +1,528 @@
+/* ========================================
+   TRADO - GLOBAL STYLES
+   ======================================== */
+
+/* ========================================
+   RESET & BASE STYLES
+   ======================================== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Poppins', sans-serif;
+    line-height: 1.6;
+    color: #333;
+    background: linear-gradient(135deg, #e8f5f0 0%, #f0f9f7 100%);
+    min-height: 100vh;
+}
+
+/* ========================================
+   COLORS & VARIABLES
+   ======================================== */
+:root {
+    --color-green-dark: #1a7a4a;
+    --color-green-light: #4fb588;
+    --color-green-pale: #e8f5f0;
+    --color-neutral-grey: #6b7280;
+    --color-grey-light: #f3f4f6;
+    --color-white: #ffffff;
+    --color-black: #1f2937;
+    --color-error: #ef4444;
+    --color-success: #10b981;
+    --shadow-soft: 0 4px 15px rgba(0, 0, 0, 0.08);
+    --shadow-medium: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+/* ========================================
+   TYPOGRAPHY
+   ======================================== */
+h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--color-black);
+    margin-bottom: 1rem;
+}
+
+h2 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--color-black);
+    margin-bottom: 0.5rem;
+}
+
+h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--color-black);
+}
+
+p {
+    font-size: 0.95rem;
+    color: var(--color-neutral-grey);
+    line-height: 1.6;
+}
+
+a {
+    color: var(--color-green-dark);
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+a:hover {
+    color: var(--color-green-light);
+}
+
+/* ========================================
+   NAVIGATION BAR
+   ======================================== */
+nav {
+    background-color: var(--color-white);
+    padding: 1.2rem 2rem;
+    box-shadow: var(--shadow-soft);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.nav-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.nav-logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--color-green-dark);
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.nav-logo:hover {
+    color: var(--color-green-light);
+}
+
+.nav-links {
+    list-style: none;
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+}
+
+.nav-links a {
+    color: var(--color-black);
+    font-weight: 500;
+    transition: color 0.3s ease;
+}
+
+.nav-links a:hover {
+    color: var(--color-green-dark);
+}
+
+.nav-buttons {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.btn-login {
+    padding: 0.6rem 1.2rem;
+    color: var(--color-green-dark);
+    border: 2px solid var(--color-green-dark);
+    border-radius: 6px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    display: inline-block;
+}
+
+.btn-login:hover {
+    background: var(--color-green-dark);
+    color: white;
+}
+
+.btn-signup {
+    padding: 0.6rem 1.2rem;
+    background: var(--color-green-dark);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-block;
+}
+
+.btn-signup:hover {
+    background: var(--color-green-light);
+    box-shadow: 0 4px 12px rgba(26, 122, 74, 0.3);
+}
+
+/* ========================================
+   BUTTONS
+   ======================================== */
+button {
+    font-family: 'Poppins', sans-serif;
+}
+
+/* ========================================
+   RESPONSIVENESS
+   ======================================== */
+@media (max-width: 992px) {
+    .nav-container {
+        gap: 1rem;
+    }
+
+    .nav-links {
+        gap: 1rem;
+    }
+
+    h1 {
+        font-size: 2rem;
+    }
+
+    h2 {
+        font-size: 1.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    nav {
+        padding: 1rem 1.5rem;
+    }
+
+    .nav-container {
+        flex-wrap: wrap;
+    }
+
+    .nav-logo {
+        font-size: 1.25rem;
+    }
+
+    .nav-links {
+        order: 3;
+        width: 100%;
+        gap: 1rem;
+    }
+
+    .nav-buttons {
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    .nav-buttons > * {
+        flex: 1;
+    }
+
+    h1 {
+        font-size: 1.75rem;
+    }
+
+    h2 {
+        font-size: 1.25rem;
+    }
+
+    h3 {
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    nav {
+        padding: 0.75rem 1rem;
+    }
+
+    .nav-logo {
+        font-size: 1rem;
+    }
+
+    .nav-links {
+        gap: 0.75rem;
+        justify-content: flex-start;
+    }
+
+    .nav-buttons {
+        gap: 0.25rem;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+    }
+
+    h2 {
+        font-size: 1.1rem;
+    }
+
+    h3 {
+        font-size: 0.95rem;
+    }
+
+    p {
+        font-size: 0.9rem;
+    }
+}
+
+/* ========================================
+   UTILITY CLASSES
+   ======================================== */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1rem;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.visible {
+    display: block !important;
+}
+
+/* ========================================
+   FORM ELEMENTS (Base Styles)
+   ======================================== */
+input,
+textarea,
+select {
+    font-family: 'Poppins', sans-serif;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #b0b8c1;
+}
+
+/* ========================================
+   ANIMATIONS
+   ======================================== */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ========================================
+   SCROLLBAR STYLING
+   ======================================== */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--color-grey-light);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--color-green-light);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--color-green-dark);
+}
+
+/* ========================================
+   SIGNUP / PROFILE FORM STYLES
+   (adapted from signup.html for reuse)
+   ======================================== */
+.signup-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.5rem;
+    align-items: start;
+    padding: 2.5rem 0;
+}
+
+.signup-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.signup-image-container {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow-medium);
+}
+
+.signup-image {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+}
+
+.benefits {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.benefit-item {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+}
+
+.benefit-icon {
+    width: 48px;
+    height: 48px;
+    background-color: var(--color-green-pale);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.25rem;
+    color: var(--color-green-dark);
+    font-weight: 600;
+}
+
+.signup-form-container {
+    background-color: var(--color-white);
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: var(--shadow-medium);
+}
+
+.signup-form-container h3 {
+    font-size: 1.25rem;
+    color: var(--color-black);
+    margin-bottom: 0.5rem;
+}
+
+.form-subtitle {
+    color: var(--color-neutral-grey);
+    margin-bottom: 1.25rem;
+    font-size: 0.95rem;
+}
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.form-row.full {
+    grid-template-columns: 1fr;
+}
+
+label {
+    display: block;
+    margin-bottom: 0.45rem;
+    font-weight: 600;
+    color: var(--color-black);
+    font-size: 0.95rem;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="tel"],
+input[type="password"],
+input[type="date"],
+select,
+textarea {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 2px solid var(--color-grey-light);
+    border-radius: 6px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+    background-color: var(--color-white);
+}
+
+input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--color-green-dark);
+    box-shadow: 0 0 0 3px rgba(26, 122, 74, 0.06);
+}
+
+.form-buttons {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.btn-primary {
+    background-color: var(--color-green-dark);
+    color: var(--color-white);
+    padding: 0.85rem 1rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-secondary {
+    background-color: transparent;
+    color: var(--color-green-dark);
+    padding: 0.85rem 1rem;
+    border: 2px solid var(--color-green-dark);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.error-message {
+    color: var(--color-error);
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+    display: none;
+}
+
+.form-group.error input,
+.form-group.error select {
+    border-color: var(--color-error);
+}
+
+.form-group.error .error-message {
+    display: block;
+}
+
+@media (max-width: 768px) {
+    .signup-section { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.5rem 0; }
+    .form-row { grid-template-columns: 1fr; }
+}
