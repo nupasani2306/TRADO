@@ -860,9 +860,36 @@
             }
         });
 
-        // Add to wishlist (simple demonstration)
+        // Add to wishlist (persisted)
         function addToWishlist(productId) {
-            alert('Added to wishlist! This feature can be expanded to save items.');
+            const allProducts = getAllProducts();
+            const product = allProducts.find(p => p.id === productId);
+            if (!product) {
+                alert('Product not found.');
+                return;
+            }
+
+            let wishlist = [];
+            try {
+                wishlist = JSON.parse(localStorage.getItem('tradoWishlist') || '[]');
+            } catch (e) {
+                wishlist = [];
+            }
+
+            if (wishlist.some(item => item.id === productId)) {
+                alert('This item is already in your wishlist.');
+                return;
+            }
+
+            wishlist.push({
+                id: product.id,
+                name: product.name,
+                category: product.category || '',
+                price: product.price || ''
+            });
+            localStorage.setItem('tradoWishlist', JSON.stringify(wishlist));
+
+            alert('Added to wishlist!');
         }
     </script>
 </body>

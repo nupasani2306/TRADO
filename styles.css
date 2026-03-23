@@ -258,6 +258,130 @@ button {
         gap: 0.75rem;
         justify-content: flex-start;
     }
+}
+
+/* ========================================
+   PROFILE PAGE SHARED STYLES
+   ======================================== */
+.profile-container {
+    max-width: 1100px;
+    margin: 2rem auto;
+    background: var(--color-white);
+    border-radius: 12px;
+    box-shadow: var(--shadow-soft);
+    padding: 1.5rem;
+}
+
+.profile-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.25rem;
+}
+
+.profile-header h1 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+}
+
+.profile-section {
+    background: #f9fafb;
+    padding: 1rem;
+    border-radius: 10px;
+}
+
+.profile-section h2 {
+    margin-top: 0;
+    font-size: 1.25rem;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: var(--color-black);
+    font-size: 0.95rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+}
+
+.form-actions {
+    margin-top: 0.75rem;
+}
+
+.btn-save,
+.btn-clear-wishlist {
+    border: none;
+    border-radius: 8px;
+    color: var(--color-white);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.75rem 1.1rem;
+}
+
+.btn-save {
+    background: var(--color-green-dark);
+    margin-right: 0.8rem;
+}
+
+.btn-clear-wishlist {
+    background: var(--color-error);
+}
+
+.wishlist-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.wishlist-list li {
+    border: 1px solid var(--color-grey-light);
+    background: var(--color-white);
+    border-radius: 8px;
+    padding: 0.7rem;
+    margin-bottom: 0.6rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.wishlist-list button {
+    border: none;
+    background: var(--color-error);
+    color: var(--color-white);
+    border-radius: 5px;
+    padding: 0.35rem 0.6rem;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.profile-message {
+    font-weight: 600;
+    color: var(--color-success);
+    display: none;
+    margin-top: 0.5rem;
+}
+
+@media (max-width: 992px) {
+    .profile-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 
     .nav-buttons {
         gap: 0.25rem;

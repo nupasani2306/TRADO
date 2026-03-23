@@ -304,6 +304,42 @@
         }
 
         /* ========================================
+           PASSWORD INPUT CONTAINER
+           ======================================== */
+        .password-input-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .password-input-container input {
+            padding-right: 3rem; /* Space for the toggle button */
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 0.75rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0.25rem;
+            color: var(--color-neutral-grey);
+            transition: color 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .password-toggle:hover {
+            color: var(--color-green-dark);
+        }
+
+        .eye-icon {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        /* ========================================
            CHECKBOX STYLES
            ======================================== */
         .checkbox-group {
@@ -555,7 +591,15 @@
                     <!-- PASSWORD -->
                     <div class="form-group">
                         <label for="password">Password <span class="required">*</span></label>
-                        <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                        <div class="password-input-container">
+                            <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                            <button type="button" class="password-toggle" id="password-toggle" aria-label="Toggle password visibility">
+                                <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                            </button>
+                        </div>
                         <div class="error-message">Password is required</div>
                     </div>
 
@@ -629,7 +673,11 @@
 
                 // Redirect after 2 seconds
                 setTimeout(() => {
-                    window.location.href = "{{ url_for('browse_products') }}";
+                    if (isAdminLogin) {
+                        window.location.href = "{{ url_for('admin_dashboard') }}";
+                    } else {
+                        window.location.href = "{{ url_for('browse_products') }}";
+                    }
                 }, 2000);
             } else {
                 // Scroll to first error
@@ -662,6 +710,23 @@
         // Clear success message when user starts typing
         form.addEventListener('input', function() {
             successMessage.style.display = 'none';
+        });
+
+        // Password toggle functionality
+        const passwordToggle = document.getElementById('password-toggle');
+        const passwordInput = document.getElementById('password');
+
+        passwordToggle.addEventListener('click', function() {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            
+            // Update icon (optional: could change to eye-off when visible)
+            const eyeIcon = this.querySelector('.eye-icon');
+            if (type === 'text') {
+                eyeIcon.innerHTML = '<path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path><path d="M14.12 14.12a3 3 0 01-4.24-4.24"></path>';
+            } else {
+                eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
+            }
         });
     </script>
 </body>

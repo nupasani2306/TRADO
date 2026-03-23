@@ -37,6 +37,11 @@ def admin_dashboard():
     return render_template("admin-dashboard.html")
 
 
+@app.route("/profile")
+def profile():
+    return render_template("profile.html")
+
+
 @app.route("/screen1")
 def screen1():
     return render_template("screen1.html")
