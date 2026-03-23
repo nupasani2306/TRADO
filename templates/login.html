@@ -118,6 +118,15 @@
             color: var(--color-green-dark);
         }
 
+        .nav-links a.active {
+            color: var(--color-green-dark);
+            background-color: var(--color-green-pale);
+            border: 1px solid rgba(26, 122, 74, 0.25);
+            border-radius: 999px;
+            padding: 0.25rem 0.75rem;
+            font-weight: 600;
+        }
+
         .nav-buttons {
             display: flex;
             gap: 1rem;
@@ -507,10 +516,9 @@
         <div class="nav-container">
             <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
             <ul class="nav-links">
-                <li><a href="{{ url_for('home') }}">Home</a></li>
-                <li><a href="#browse">Browse</a></li>
-                <li><a href="#about">About</a></li>
-                <li><a href="#contact">Contact</a></li>
+                <li><a class="active" href="{{ url_for('home') }}">HOME</a></li>
+                <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
+                <li><a href="{{ url_for('add_item') }}">SELL</a></li>
             </ul>
             <div class="nav-buttons">
                 <a href="{{ url_for('signup') }}" class="btn-signup">Sign Up</a>
@@ -533,7 +541,7 @@
                 <p class="form-subtitle">Enter your credentials to access your account</p>
 
                 <div class="success-message" id="successMessage">
-                    âœ“ Login successful! Redirecting...
+                    ✓ Login successful! Redirecting...
                 </div>
 
                 <form id="loginForm">
@@ -621,7 +629,7 @@
 
                 // Redirect after 2 seconds
                 setTimeout(() => {
-                    window.location.href = isAdminLogin ? 'admin-dashboard.html' : 'home.html';
+                    window.location.href = "{{ url_for('browse_products') }}";
                 }, 2000);
             } else {
                 // Scroll to first error

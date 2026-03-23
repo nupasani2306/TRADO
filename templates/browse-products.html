@@ -511,10 +511,9 @@
         <div class="nav-container">
             <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
             <ul class="nav-links">
-                <li><a href="{{ url_for('home') }}">Home</a></li>
-                <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
+                <li><a href="{{ url_for('home') }}">HOME</a></li>
+                <li><a class="active" href="{{ url_for('browse_products') }}">BUY</a></li>
                 <li><a href="{{ url_for('add_item') }}">SELL</a></li>
-                <li><a href="#about">About</a></li>
             </ul>
             <div class="nav-buttons">
                 <a href="{{ url_for('login') }}" class="btn-login">Login</a>
@@ -625,37 +624,40 @@
                 {
                     id: 1,
                     productTitle: 'Vintage Leather Jacket',
-                    price: 79.99,
+                    price: 1499,
                     description: 'A stylish vintage leather jacket in good condition. Classic fit and warm lining.',
                     images: ['{{ url_for("static_assets", filename="lj.jpg") }}'],
                     dateAdded: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
                     category: 'Clothing',
                     condition: 'Good',
                     location: 'Mumbai',
+                    sellerName: 'Rahul Sharma',
                     contactPhone: '+919876500001'
                 },
                 {
                     id: 2,
                     productTitle: 'Samsung Galaxy S10',
-                    price: 149.99,
+                    price: 18500,
                     description: 'Unlocked Samsung Galaxy S10. Minor scratches on the back but fully functional.',
                     images: ['{{ url_for("static_assets", filename="s10.jpg") }}'],
                     dateAdded: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000).toISOString(),
                     category: 'Electronics',
                     condition: 'Fair',
                     location: 'Bengaluru',
+                    sellerName: 'Priya Nair',
                     contactPhone: '+919876500002'
                 },
                 {
                     id: 3,
                     productTitle: 'Ikea Coffee Table',
-                    price: 39.5,
+                    price: 3100,
                     description: 'Simple and sturdy coffee table from Ikea. A few scuffs but structurally fine.',
                     images: ['{{ url_for("static_assets", filename="ct.jpg") }}'],
                     dateAdded: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString(),
                     category: 'Furniture',
                     condition: 'Good',
                     location: 'Chennai',
+                    sellerName: 'Amit Verma',
                     contactPhone: '+919876500003'
                 }
             ];
@@ -822,6 +824,7 @@
 
                 <div class="modal-contact">
                     <p style="margin: 0 0 0.5rem 0; font-weight: 600;">Contact Seller</p>
+                    <p style="margin: 0 0 0.4rem 0;">Seller: <strong>${product.sellerName || 'Not provided'}</strong></p>
                     <a href="tel:${product.contactPhone}" style="color: var(--color-green-dark); text-decoration: none; font-weight: 600;">📞 ${product.contactPhone}</a>
                 </div>
             `;

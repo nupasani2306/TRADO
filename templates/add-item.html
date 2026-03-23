@@ -351,10 +351,9 @@
         <div class="nav-container">
             <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
             <ul class="nav-links">
-                <li><a href="{{ url_for('home') }}">Home</a></li>
+                <li><a href="{{ url_for('home') }}">HOME</a></li>
                 <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
-                <li><a href="{{ url_for('add_item') }}">SELL</a></li>
-                <li><a href="#about">About</a></li>
+                <li><a class="active" href="{{ url_for('add_item') }}">SELL</a></li>
             </ul>
             <div class="nav-buttons">
                 <a href="{{ url_for('login') }}" class="btn-login">Login</a>
@@ -371,7 +370,7 @@
 
         <form class="add-item-form" id="addItemForm">
             <div class="success-message" id="successMessage">
-                âœ“ Product added successfully! Redirecting to browse products...
+                ✓ Product added successfully! Redirecting to browse products...
             </div>
 
             <!-- PRODUCT INFORMATION SECTION -->
@@ -447,7 +446,7 @@
                     <div class="file-input-wrapper">
                         <label for="fileInput" class="file-input-label" id="fileInputLabel">
                             <div class="upload-text">
-                                <p>ðŸ“· Drag and drop images here or click to select</p>
+                                <p>📷 Drag and drop images here or click to select</p>
                                 <span>Supported formats: JPG, PNG, GIF (Max 5MB per image)</span>
                             </div>
                         </label>
@@ -461,6 +460,14 @@
             <!-- CONTACT SECTION -->
             <div class="form-section">
                 <h3 class="form-section-title">Contact Information</h3>
+
+                <div class="form-row full">
+                    <div class="form-group">
+                        <label for="sellerName">Seller Name <span class="required">*</span></label>
+                        <input type="text" id="sellerName" name="sellerName" placeholder="e.g., John Doe" required>
+                        <div class="error-message">Seller name is required</div>
+                    </div>
+                </div>
 
                 <div class="form-row full">
                     <div class="form-group">
@@ -583,6 +590,7 @@
                     price: parseFloat(formData.get('price')),
                     location: formData.get('location'),
                     description: formData.get('description'),
+                    sellerName: formData.get('sellerName').trim(),
                     contactPhone: formData.get('contactPhone'),
                     images: [], // Will store base64 encoded images
                     dateAdded: new Date().toISOString()
@@ -664,6 +672,13 @@
                 isValid = false;
             }
 
+            // Validate Seller Name
+            const sellerName = formData.get('sellerName').trim();
+            if (!sellerName) {
+                showError('sellerName', 'Seller name is required');
+                isValid = false;
+            }
+
             return isValid;
         }
 
@@ -706,7 +721,7 @@
 
                 // Redirect after 2 seconds
                 setTimeout(() => {
-                    window.location.href = 'browse-products.html';
+                    window.location.href = '{{ url_for("browse_products") }}';
                 }, 2000);
             } catch (error) {
                 console.error('Error saving product:', error);

@@ -32,19 +32,9 @@ def add_item():
     return render_template("add-item.html")
 
 
-@app.route("/profile")
-def profile():
-    return render_template("profile.html")
-
-
 @app.route("/admin-dashboard")
 def admin_dashboard():
     return render_template("admin-dashboard.html")
-
-
-@app.route("/wishlist")
-def wishlist():
-    return render_template("wishlist.html")
 
 
 @app.route("/screen1")

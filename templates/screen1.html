@@ -54,6 +54,13 @@
             color: #e8f5e8;
         }
 
+        nav a.active {
+            background-color: rgba(255, 255, 255, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            border-radius: 999px;
+            padding: 0.2rem 0.7rem;
+        }
+
         /* Hero Section */
         .hero {
             background-color: #f5f5f5;
@@ -175,11 +182,9 @@
         <nav class="container">
             <div class="logo">TRADO</div>
             <ul>
-                <li><a href="#">Home</a></li>
-                <li><a href="#">BUY</a></li>
-                <li><a href="#">SELL</a></li>
-                <li><a href="#">About</a></li>
-                <li><a href="{{ url_for('login') }}">Login / Sign Up</a></li>
+                <li><a class="active" href="{{ url_for('home') }}">HOME</a></li>
+                <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
+                <li><a href="{{ url_for('add_item') }}">SELL</a></li>
             </ul>
         </nav>
     </header>

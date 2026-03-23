@@ -191,11 +191,9 @@
         <div class="nav-container container">
             <a class="nav-logo" href="{{ url_for('home') }}">TRADO</a>
             <ul class="nav-links">
-                <li><a href="{{ url_for('browse_products') }}">Browse</a></li>
-                <li><a href="{{ url_for('add_item') }}">Sell</a></li>
-                <li><a href="{{ url_for('profile') }}">Profile</a></li>
-                <li><a href="{{ url_for('wishlist') }}">Whishlist</a></li>
-                <li><a href="{{ url_for('admin_dashboard') }}">Admin</a></li>
+                <li><a class="active" href="{{ url_for('home') }}">HOME</a></li>
+                <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
+                <li><a href="{{ url_for('add_item') }}">SELL</a></li>
             </ul>
             <div class="nav-buttons">
                 <a class="btn-login" href="{{ url_for('login') }}">Login</a>
@@ -364,14 +362,14 @@
                         <tbody>
                             <tr>
                                 <td>DSP-309</td>
-                                <td>Buyer: Vikram Â· Seller: Aman</td>
-                                <td>â‚¹8,200.00</td>
+                                <td>Buyer: Vikram · Seller: Aman</td>
+                                <td>₹8,200.00</td>
                                 <td><span class="status-badge status-progress">In Review</span></td>
                             </tr>
                             <tr>
                                 <td>DSP-308</td>
-                                <td>Buyer: Meera Â· Seller: Pooja</td>
-                                <td>â‚¹2,150.00</td>
+                                <td>Buyer: Meera · Seller: Pooja</td>
+                                <td>₹2,150.00</td>
                                 <td><span class="status-badge status-resolved">Resolved</span></td>
                             </tr>
                         </tbody>
