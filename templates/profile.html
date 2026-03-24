@@ -751,53 +751,52 @@
 
         // Load user profile data
         function loadProfile() {
-            // Simulated data - replace with API call
-            const userData = {
-                id: 1,
-                first_name: 'Rajesh',
-                last_name: 'Kumar',
-                email: 'rajesh@example.com',
-                phone: '+91-9876543210',
-                bio: 'Passionate about sustainable living and second-hand goods.',
-                address: '123 Main Street',
-                city: 'Mumbai',
-                zip_code: '400001',
-                username: 'rajesh_kumar',
-                profile_picture: null,
-                created_at: '2024-01-15'
-            };
+            // Fetch real user data from API
+            fetch('/api/profile/1')  // Assuming user ID 1 for now
+            .then(response => response.json())
+            .then(userData => {
+                if (userData.error) {
+                    showAlert('error', 'Failed to load profile data');
+                    return;
+                }
 
-            // Populate form
-            document.getElementById('firstName').value = userData.first_name || '';
-            document.getElementById('lastName').value = userData.last_name || '';
-            document.getElementById('email').value = userData.email || '';
-            document.getElementById('phone').value = userData.phone || '';
-            document.getElementById('bio').value = userData.bio || '';
-            document.getElementById('address').value = userData.address || '';
-            document.getElementById('city').value = userData.city || '';
-            document.getElementById('zipCode').value = userData.zip_code || '';
+                // Populate form
+                document.getElementById('firstName').value = userData.first_name || '';
+                document.getElementById('lastName').value = userData.last_name || '';
+                document.getElementById('email').value = userData.email || '';
+                document.getElementById('phone').value = userData.phone || '';
+                document.getElementById('bio').value = userData.bio || '';
+                document.getElementById('address').value = userData.address || '';
+                document.getElementById('city').value = userData.city || '';
+                document.getElementById('zipCode').value = userData.zip_code || '';
 
-            // Update sidebar
-            const fullName = `${userData.first_name} ${userData.last_name}`;
-            document.getElementById('profileName').textContent = fullName;
-            document.getElementById('profileEmail').textContent = userData.email;
+                // Update sidebar
+                const fullName = `${userData.first_name} ${userData.last_name}`;
+                document.getElementById('profileName').textContent = fullName;
+                document.getElementById('profileEmail').textContent = userData.email;
 
-            // Load profile picture if exists
-            if (userData.profile_picture) {
-                const avatarElement = document.getElementById('profileAvatar');
-                avatarElement.innerHTML = `<img src="${userData.profile_picture}" alt="${fullName}">`;
-                document.getElementById('removePicBtn').style.display = 'inline-block';
-            } else {
-                // Show initials
-                const initials = (userData.first_name[0] + userData.last_name[0]).toUpperCase();
-                document.getElementById('profileAvatar').textContent = initials;
-            }
+                // Load profile picture if exists
+                if (userData.profile_picture) {
+                    const avatarElement = document.getElementById('profileAvatar');
+                    avatarElement.innerHTML = `<img src="${userData.profile_picture}" alt="${fullName}">`;
+                    document.getElementById('removePicBtn').style.display = 'inline-block';
+                } else {
+                    // Show initials
+                    const initials = (userData.first_name[0] + userData.last_name[0]).toUpperCase();
+                    document.getElementById('profileAvatar').textContent = initials;
+                    document.getElementById('removePicBtn').style.display = 'none';
+                }
 
-            // Calculate days as member
-            const createdDate = new Date(userData.created_at);
-            const today = new Date();
-            const daysAsMember = Math.floor((today - createdDate) / (1000 * 60 * 60 * 24));
-            document.getElementById('memberSince').textContent = daysAsMember;
+                // Calculate days as member
+                const createdDate = new Date(userData.created_at);
+                const today = new Date();
+                const daysAsMember = Math.floor((today - createdDate) / (1000 * 60 * 60 * 24));
+                document.getElementById('memberSince').textContent = daysAsMember;
+            })
+            .catch(error => {
+                console.error('Error loading profile:', error);
+                showAlert('error', 'Failed to load profile data');
+            });
         }
 
         // Load wishlist items
@@ -927,6 +926,10 @@
             .then(data => {
                 if (data.message) {
                     console.log('Picture uploaded:', data);
+                    // Reload profile to show the new picture
+                    loadProfile();
+                } else if (data.error) {
+                    showAlert('error', data.error);
                 }
             })
             .catch(error => {
@@ -998,16 +1001,23 @@
 
         // Remove profile picture
         function removeProfilePicture() {
-            const fileInput = document.getElementById('profilePictureInput');
-            fileInput.value = '';
-
-            // Reset to initials
-            const firstName = document.getElementById('firstName').value;
-            const lastName = document.getElementById('lastName').value;
-            const initials = ((firstName[0] || 'U') + (lastName[0] || 'U')).toUpperCase();
-            document.getElementById('profileAvatar').textContent = initials;
-            document.getElementById('removePicBtn').style.display = 'none';
-            showAlert('success', 'Profile picture removed.');
+            fetch('/api/profile/1/picture', {
+                method: 'DELETE'
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    // Reload profile to reflect changes
+                    loadProfile();
+                    showAlert('success', 'Profile picture removed.');
+                } else if (data.error) {
+                    showAlert('error', data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Delete error:', error);
+                showAlert('error', 'Failed to remove profile picture');
+            });
         }
 
         // Add to wishlist from browse page
