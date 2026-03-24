@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile - TRADO</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* ========================================
+           RESET & BASE STYLES
+           ======================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f9fafb;
+        }
+
+        /* ========================================
+           COLORS & VARIABLES
+           ======================================== */
+        :root {
+            --color-green-dark: #1a7a4a;
+            --color-green-light: #4fb588;
+            --color-green-pale: #e8f5f0;
+            --color-neutral-grey: #6b7280;
+            --color-grey-light: #f3f4f6;
+            --color-white: #ffffff;
+            --color-black: #1f2937;
+            --color-error: #ef4444;
+            --color-success: #10b981;
+            --shadow-soft: 0 4px 15px rgba(0, 0, 0, 0.08);
+            --shadow-medium: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        /* ========================================
+           TYPOGRAPHY
+           ======================================== */
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--color-black);
+            margin-bottom: 1rem;
+        }
+
+        h2 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--color-black);
+            margin-bottom: 1rem;
+        }
+
+        h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--color-black);
+            margin-bottom: 0.75rem;
+        }
+
+        p {
+            font-size: 0.95rem;
+            color: var(--color-neutral-grey);
+            line-height: 1.6;
+        }
+
+        /* ========================================
+           NAVIGATION BAR
+           ======================================== */
+        nav {
+            background-color: var(--color-white);
+            padding: 1.2rem 2rem;
+            box-shadow: var(--shadow-soft);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--color-green-dark);
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2.5rem;
+            align-items: center;
+            flex: 1;
+            justify-content: center;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--color-black);
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: color 0.3s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--color-green-dark);
+        }
+
+        .nav-links a.active {
+            color: var(--color-green-dark);
+            background-color: var(--color-green-pale);
+            border: 1px solid rgba(26, 122, 74, 0.25);
+            border-radius: 999px;
+            padding: 0.25rem 0.75rem;
+            font-weight: 600;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn-logout {
+            background-color: var(--color-green-dark);
+            color: var(--color-white);
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-logout:hover {
+            background-color: #135a38;
+            box-shadow: var(--shadow-medium);
+        }
+
+        /* ========================================
+           MAIN CONTAINER
+           ======================================== */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 2rem;
+        }
+
+        /* ========================================
+           PROFILE CARD / SIDEBAR
+           ======================================== */
+        .profile-sidebar {
+            background: var(--color-white);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow-soft);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+
+        .profile-avatar {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 1.5rem;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--color-green-light), var(--color-green-dark));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-white);
+            font-size: 3rem;
+            font-weight: 700;
+            overflow: hidden;
+        }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-avatar {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .profile-avatar:hover {
+            box-shadow: 0 0 0 4px rgba(26, 122, 74, 0.3);
+            transform: scale(1.05);
+        }
+
+        .profile-avatar::after {
+            content: '📷';
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            background: var(--color-green-dark);
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .profile-avatar:hover::after {
+            opacity: 1;
+        }
+
+        #profilePictureInput {
+            display: none;
+        }
+
+        .profile-avatar-label {
+            position: absolute;
+            bottom: -35px;
+            font-size: 0.85rem;
+            color: var(--color-neutral-grey);
+            text-align: center;
+            width: 100%;
+            left: 0;
+        }
+
+        .profile-info {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .profile-info h2 {
+            margin-bottom: 0.5rem;
+        }
+
+        .profile-info p {
+            font-size: 0.9rem;
+            color: var(--color-neutral-grey);
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 1.5rem 0;
+            padding: 1.5rem 0;
+            border-top: 1px solid var(--color-grey-light);
+            border-bottom: 1px solid var(--color-grey-light);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--color-green-dark);
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--color-neutral-grey);
+        }
+
+        /* ========================================
+           TABS
+           ======================================== */
+        .tab-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--color-grey-light);
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 1rem 1.5rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--color-neutral-grey);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+            bottom: -2px;
+        }
+
+        .tab-btn:hover {
+            color: var(--color-green-dark);
+        }
+
+        .tab-btn.active {
+            color: var(--color-green-dark);
+            border-bottom-color: var(--color-green-dark);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* ========================================
+           PROFILE UPDATE FORM
+           ======================================== */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--color-black);
+            font-size: 0.95rem;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="tel"],
+        textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--color-grey-light);
+            border-radius: 6px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="email"]:focus,
+        input[type="tel"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--color-green-dark);
+            box-shadow: 0 0 0 3px rgba(26, 122, 74, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* ========================================
+           BUTTONS
+           ======================================== */
+        .btn {
+            padding: 0.75rem 2rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+        }
+
+        .btn-primary {
+            background-color: var(--color-green-dark);
+            color: var(--color-white);
+        }
+
+        .btn-primary:hover {
+            background-color: #135a38;
+            box-shadow: var(--shadow-medium);
+        }
+
+        .btn-secondary {
+            background-color: var(--color-grey-light);
+            color: var(--color-black);
+        }
+
+        .btn-secondary:hover {
+            background-color: #e5e7eb;
+        }
+
+        .btn-danger {
+            background-color: var(--color-error);
+            color: var(--color-white);
+        }
+
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        /* ========================================
+           WISHLIST SECTION
+           ======================================== */
+        .wishlist-container {
+            background: var(--color-white);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .wishlist-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .wishlist-item {
+            background: var(--color-grey-light);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            border: 1px solid #e5e7eb;
+        }
+
+        .wishlist-item:hover {
+            box-shadow: var(--shadow-medium);
+            transform: translateY(-4px);
+        }
+
+        .wishlist-item-image {
+            width: 100%;
+            height: 150px;
+            background: linear-gradient(135deg, var(--color-green-light), var(--color-green-dark));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-white);
+            font-size: 2.5rem;
+        }
+
+        .wishlist-item-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .wishlist-item-info {
+            padding: 1rem;
+        }
+
+        .wishlist-item-name {
+            font-weight: 600;
+            color: var(--color-black);
+            margin-bottom: 0.5rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .wishlist-item-price {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--color-green-dark);
+            margin-bottom: 1rem;
+        }
+
+        .wishlist-item-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-small {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            flex: 1;
+        }
+
+        .btn-remove {
+            background-color: var(--color-error);
+            color: var(--color-white);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+        }
+
+        .btn-remove:hover {
+            background-color: #dc2626;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--color-neutral-grey);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* ========================================
+           ALERT MESSAGES
+           ======================================== */
+        .alert {
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1.5rem;
+            display: none;
+        }
+
+        .alert.active {
+            display: block;
+        }
+
+        .alert-success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+
+        .alert-error {
+            background-color: #fee2e2;
+            color: #7f1d1d;
+            border: 1px solid #fca5a5;
+        }
+
+        /* ========================================
+           RESPONSIVE
+           ======================================== */
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .profile-sidebar {
+                position: static;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .wishlist-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .nav-links {
+                gap: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ========================================
+         NAVIGATION
+         ======================================== -->
+    <nav>
+        <div class="nav-container">
+            <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('home') }}">Home</a></li>
+                <li><a href="{{ url_for('browse_products') }}">Browse</a></li>
+                <li><a href="{{ url_for('add_item') }}">Sell</a></li>
+                <li><a href="{{ url_for('profile') }}" class="active">Profile</a></li>
+            </ul>
+            <div class="nav-buttons">
+                <button class="btn-logout" onclick="logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========================================
+         MAIN CONTENT
+         ======================================== -->
+    <div class="container">
+        <!-- SIDEBAR -->
+        <aside class="profile-sidebar">
+            <input type="file" id="profilePictureInput" accept="image/*" onchange="previewProfilePicture(event)">
+            <div class="profile-avatar" id="profileAvatar" onclick="document.getElementById('profilePictureInput').click()" title="Click to change profile picture">👤</div>
+            <div style="text-align: center; font-size: 0.8rem; color: var(--color-green-dark); margin-bottom: 1rem; font-weight: 500;">Click to change photo</div>
+            <button type="button" class="btn btn-danger" onclick="removeProfilePicture()" id="removePicBtn" style="display: none; width: 100%; margin-top: 0; padding: 0.5rem;">Remove Photo</button>
+            <div class="profile-info">
+                <h2 id="profileName">Loading...</h2>
+                <p id="profileEmail">user@example.com</p>
+            </div>
+            <div class="profile-stats">
+                <div class="stat-item">
+                    <div class="stat-number" id="wishlistCount">0</div>
+                    <div class="stat-label">Wishlist Items</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="memberSince">0</div>
+                    <div class="stat-label">Days Member</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main>
+            <!-- ALERTS -->
+            <div id="successAlert" class="alert alert-success"></div>
+            <div id="errorAlert" class="alert alert-error"></div>
+
+            <!-- TABS -->
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="switchTab('profile')">Profile Information</button>
+                <button class="tab-btn" onclick="switchTab('wishlist')">My Wishlist</button>
+            </div>
+
+            <!-- TAB 1: PROFILE INFORMATION -->
+            <div id="profile-tab" class="tab-content active">
+                <div style="background: var(--color-white); padding: 2rem; border-radius: 12px; box-shadow: var(--shadow-soft);">
+                    <h2>Edit Profile Information</h2>
+                    <p style="margin-bottom: 2rem;">Update your personal details and profile information.</p>
+
+                    <form id="profileForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="firstName">First Name</label>
+                                <input type="text" id="firstName" name="first_name" placeholder="John">
+                            </div>
+                            <div class="form-group">
+                                <label for="lastName">Last Name</label>
+                                <input type="text" id="lastName" name="last_name" placeholder="Doe">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="email">Email Address</label>
+                                <input type="email" id="email" name="email" placeholder="rajesh@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="phone">Phone Number (Indian)</label>
+                                <input type="tel" id="phone" name="phone" placeholder="+91-9999999999 or 9999999999">
+                            </div>
+                        </div>
+
+
+
+                        <div class="form-group">
+                            <label for="bio">Bio</label>
+                            <textarea id="bio" name="bio" placeholder="Tell us about yourself..."></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="address">Street Address</label>
+                                <input type="text" id="address" name="address" placeholder="123 Main Street">
+                            </div>
+                            <div class="form-group">
+                                <label for="city">City</label>
+                                <input type="text" id="city" name="city" placeholder="New York">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="zipCode">Zip Code</label>
+                                <input type="text" id="zipCode" name="zip_code" placeholder="10001">
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save Changes</button>
+                            <button type="button" class="btn btn-secondary" onclick="resetForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- TAB 2: WISHLIST -->
+            <div id="wishlist-tab" class="tab-content">
+                <div class="wishlist-container">
+                    <h2>My Wishlist</h2>
+                    <p style="margin-bottom: 1.5rem;">Items you've added to your wishlist.</p>
+
+                    <div id="wishlistContent">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">❤️</div>
+                            <p>Your wishlist is empty</p>
+                            <p style="font-size: 0.9rem; margin-top: 0.5rem;">Start adding items to your wishlist!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Tab switching functionality
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.add('active');
+
+            // Add active class to clicked button
+            event.target.classList.add('active');
+
+            // Load wishlist when switching to that tab
+            if (tabName === 'wishlist') {
+                loadWishlist();
+            }
+        }
+
+        // Load user profile data
+        function loadProfile() {
+            // Simulated data - replace with API call
+            const userData = {
+                id: 1,
+                first_name: 'Rajesh',
+                last_name: 'Kumar',
+                email: 'rajesh@example.com',
+                phone: '+91-9876543210',
+                bio: 'Passionate about sustainable living and second-hand goods.',
+                address: '123 Main Street',
+                city: 'Mumbai',
+                zip_code: '400001',
+                username: 'rajesh_kumar',
+                profile_picture: null,
+                created_at: '2024-01-15'
+            };
+
+            // Populate form
+            document.getElementById('firstName').value = userData.first_name || '';
+            document.getElementById('lastName').value = userData.last_name || '';
+            document.getElementById('email').value = userData.email || '';
+            document.getElementById('phone').value = userData.phone || '';
+            document.getElementById('bio').value = userData.bio || '';
+            document.getElementById('address').value = userData.address || '';
+            document.getElementById('city').value = userData.city || '';
+            document.getElementById('zipCode').value = userData.zip_code || '';
+
+            // Update sidebar
+            const fullName = `${userData.first_name} ${userData.last_name}`;
+            document.getElementById('profileName').textContent = fullName;
+            document.getElementById('profileEmail').textContent = userData.email;
+
+            // Load profile picture if exists
+            if (userData.profile_picture) {
+                const avatarElement = document.getElementById('profileAvatar');
+                avatarElement.innerHTML = `<img src="${userData.profile_picture}" alt="${fullName}">`;
+                document.getElementById('removePicBtn').style.display = 'inline-block';
+            } else {
+                // Show initials
+                const initials = (userData.first_name[0] + userData.last_name[0]).toUpperCase();
+                document.getElementById('profileAvatar').textContent = initials;
+            }
+
+            // Calculate days as member
+            const createdDate = new Date(userData.created_at);
+            const today = new Date();
+            const daysAsMember = Math.floor((today - createdDate) / (1000 * 60 * 60 * 24));
+            document.getElementById('memberSince').textContent = daysAsMember;
+        }
+
+        // Load wishlist items
+        function loadWishlist() {
+            // Simulated wishlist data - replace with API call
+            const wishlistItems = [
+                {
+                    id: 1,
+                    product_name: 'Vintage Bicycle',
+                    product_price: 89.99,
+                    product_image: null,
+                    added_at: '2024-03-20'
+                },
+                {
+                    id: 2,
+                    product_name: 'Leather Jacket',
+                    product_price: 45.00,
+                    product_image: null,
+                    added_at: '2024-03-18'
+                },
+                {
+                    id: 3,
+                    product_name: 'Desk Lamp',
+                    product_price: 25.50,
+                    product_image: null,
+                    added_at: '2024-03-15'
+                }
+            ];
+
+            const wishlistContent = document.getElementById('wishlistContent');
+
+            if (wishlistItems.length === 0) {
+                wishlistContent.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">❤️</div>
+                        <p>Your wishlist is empty</p>
+                        <p style="font-size: 0.9rem; margin-top: 0.5rem;">Start adding items to your wishlist!</p>
+                    </div>
+                `;
+                document.getElementById('wishlistCount').textContent = '0';
+            } else {
+                let html = '<div class="wishlist-grid">';
+                wishlistItems.forEach(item => {
+                    html += `
+                        <div class="wishlist-item">
+                            <div class="wishlist-item-image">
+                                ${item.product_image ? `<img src="${item.product_image}" alt="${item.product_name}">` : '📦'}
+                            </div>
+                            <div class="wishlist-item-info">
+                                <div class="wishlist-item-name">${item.product_name}</div>
+                                <div class="wishlist-item-price">$${item.product_price.toFixed(2)}</div>
+                                <div class="wishlist-item-actions">
+                                    <button onclick="removeFromWishlist(${item.id})" class="btn-remove" style="width: 100%;">Remove</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                wishlistContent.innerHTML = html;
+                document.getElementById('wishlistCount').textContent = wishlistItems.length;
+            }
+        }
+
+        // Remove item from wishlist
+        function removeFromWishlist(itemId) {
+            if (confirm('Are you sure you want to remove this item from your wishlist?')) {
+                // API call would go here
+                showAlert('success', 'Item removed from wishlist');
+                loadWishlist();
+            }
+        }
+
+        // Handle profile form submission
+        document.addEventListener('DOMContentLoaded', function () {
+            const profileForm = document.getElementById('profileForm');
+            if (profileForm) {
+                profileForm.addEventListener('submit', function (e) {
+                    e.preventDefault();
+
+                    // Validate phone number
+                    const phoneInput = document.getElementById('phone').value;
+                    if (phoneInput && !validatePhone(phoneInput)) {
+                        showAlert('error', 'Invalid Indian phone number. Use format: +91-9999999999 or 9999999999');
+                        return;
+                    }
+
+                    // Format phone number to Indian format
+                    if (phoneInput) {
+                        document.getElementById('phone').value = formatPhoneToIndian(phoneInput);
+                    }
+
+                    const formData = {
+                        first_name: document.getElementById('firstName').value,
+                        last_name: document.getElementById('lastName').value,
+                        email: document.getElementById('email').value,
+                        phone: document.getElementById('phone').value,
+                        bio: document.getElementById('bio').value,
+                        address: document.getElementById('address').value,
+                        city: document.getElementById('city').value,
+                        zip_code: document.getElementById('zipCode').value
+                    };
+
+                    // Profile picture is handled separately via the avatar circle
+
+                    // API call would go here
+                    console.log('Updating profile:', formData);
+                    showAlert('success', 'Profile updated successfully!');
+                    loadProfile();
+                });
+            }
+
+            // Load initial data
+            loadProfile();
+        });
+
+        // Upload profile picture
+        function uploadProfilePicture(file, userId) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch(`/api/profile/${userId}/picture`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.message) {
+                    console.log('Picture uploaded:', data);
+                }
+            })
+            .catch(error => {
+                console.error('Upload error:', error);
+                showAlert('error', 'Failed to upload profile picture');
+            });
+        }
+
+        // Reset form
+        function resetForm() {
+            loadProfile();
+        }
+
+        // Show alert message
+        function showAlert(type, message) {
+            const alertElement = type === 'success' 
+                ? document.getElementById('successAlert') 
+                : document.getElementById('errorAlert');
+            
+            alertElement.textContent = message;
+            alertElement.classList.add('active');
+
+            setTimeout(() => {
+                alertElement.classList.remove('active');
+            }, 4000);
+        }
+
+        // Logout function
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                // API call would go here
+                window.location.href = '{{ url_for("login") }}';
+            }
+        }
+
+        // Preview profile picture before upload
+        function previewProfilePicture(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Validate file type
+            if (!isValidImageFile(file)) {
+                showAlert('error', 'Please select a valid image file (JPG, PNG, GIF, WebP)');
+                event.target.value = '';
+                return;
+            }
+
+            // Validate file size (5MB)
+            if (!isValidFileSize(file, 5)) {
+                showAlert('error', 'Image size should not exceed 5MB');
+                event.target.value = '';
+                return;
+            }
+
+            // Read and display the image
+            fileToBase64(file).then(base64 => {
+                const avatarElement = document.getElementById('profileAvatar');
+                avatarElement.innerHTML = `<img src="${base64}" alt="Profile Picture">`;
+                document.getElementById('removePicBtn').style.display = 'block';
+                
+                // Upload to server
+                uploadProfilePicture(file, 1); // 1 is the user ID
+                showAlert('success', 'Profile picture updated!');
+            }).catch(error => {
+                showAlert('error', 'Error reading file');
+                console.error(error);
+            });
+        }
+
+        // Remove profile picture
+        function removeProfilePicture() {
+            const fileInput = document.getElementById('profilePictureInput');
+            fileInput.value = '';
+
+            // Reset to initials
+            const firstName = document.getElementById('firstName').value;
+            const lastName = document.getElementById('lastName').value;
+            const initials = ((firstName[0] || 'U') + (lastName[0] || 'U')).toUpperCase();
+            document.getElementById('profileAvatar').textContent = initials;
+            document.getElementById('removePicBtn').style.display = 'none';
+            showAlert('success', 'Profile picture removed.');
+        }
+
+        // Add to wishlist from browse page
+        function addToWishlist(productId, productName, productPrice) {
+            // This function can be called from other pages
+            // API call would go here
+            showAlert('success', `"${productName}" added to wishlist!`);
+        }
+    </script>
+</body>
+</html>
