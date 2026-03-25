@@ -354,10 +354,13 @@
                 <li><a href="{{ url_for('home') }}">HOME</a></li>
                 <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
                 <li><a class="active" href="{{ url_for('add_item') }}">SELL</a></li>
-                <li><a href="{{ url_for('profile') }}">PROFILE</a></li>
             </ul>
             <div class="nav-buttons">
-                <a href="{{ url_for('login') }}" class="btn-login">Login</a>
+                {% if current_user_id %}
+                    <a href="{{ url_for('profile') }}" class="btn-login">Profile</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn-login">Login</a>
+                {% endif %}
             </div>
         </div>
     </nav>
@@ -460,21 +463,21 @@
 
             <!-- CONTACT SECTION -->
             <div class="form-section">
-                <h3 class="form-section-title">Contact Information</h3>
+                <h3 class="form-section-title">Seller Information</h3>
+
+                <p style="margin-bottom: 1rem; color: var(--color-grey-dark);">Seller details are automatically pulled from your profile.</p>
 
                 <div class="form-row full">
                     <div class="form-group">
-                        <label for="sellerName">Seller Name <span class="required">*</span></label>
-                        <input type="text" id="sellerName" name="sellerName" placeholder="e.g., John Doe" required>
-                        <div class="error-message">Seller name is required</div>
+                        <label>Seller Name</label>
+                        <div id="sellerNamePreview" style="padding: 0.9rem 1rem; border: 2px solid var(--color-grey-light); border-radius: 8px; background: #f9fafb;">Loading from profile...</div>
                     </div>
                 </div>
 
                 <div class="form-row full">
                     <div class="form-group">
-                        <label for="contactPhone">Contact Phone Number <span class="required">*</span></label>
-                        <input type="tel" id="contactPhone" name="contactPhone" placeholder="+91 98765 43210" required>
-                        <div class="error-message">Please enter a valid phone number</div>
+                        <label>Contact Number</label>
+                        <div id="sellerPhonePreview" style="padding: 0.9rem 1rem; border: 2px solid var(--color-grey-light); border-radius: 8px; background: #f9fafb;">Loading from profile...</div>
                     </div>
                 </div>
             </div>
@@ -488,6 +491,9 @@
     </div>
 
     <script>
+        const CURRENT_USER_ID = Number('{{ current_user_id|default(0) }}');
+        const CURRENT_USERNAME = '{{ session.get("username", "") }}'.toLowerCase();
+
         // Get form elements
         const form = document.getElementById('addItemForm');
         const fileInput = document.getElementById('fileInput');
@@ -495,9 +501,46 @@
         const imagePreviewGrid = document.getElementById('imagePreviewGrid');
         const successMessage = document.getElementById('successMessage');
         const imageError = document.getElementById('imageError');
+        const sellerNamePreview = document.getElementById('sellerNamePreview');
+        const sellerPhonePreview = document.getElementById('sellerPhonePreview');
 
         // Store uploaded files
         let uploadedFiles = [];
+        let currentSellerProfile = null;
+
+        function getSellerNameFromProfile(profile) {
+            const first = (profile.first_name || '').trim();
+            const last = (profile.last_name || '').trim();
+            const full = `${first} ${last}`.trim();
+            if (full) return full;
+            if (CURRENT_USERNAME) return CURRENT_USERNAME;
+            return 'Seller';
+        }
+
+        async function loadSellerProfile() {
+            if (!CURRENT_USER_ID) {
+                alert('Please login first to publish a product.');
+                window.location.href = '{{ url_for("login") }}';
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/profile/${CURRENT_USER_ID}`);
+                const profile = await response.json();
+
+                if (!response.ok || profile.error) {
+                    throw new Error(profile.error || 'Failed to load profile');
+                }
+
+                currentSellerProfile = profile;
+                sellerNamePreview.textContent = getSellerNameFromProfile(profile);
+                sellerPhonePreview.textContent = profile.phone || 'No phone added in profile';
+            } catch (error) {
+                console.error('Failed to load seller profile:', error);
+                sellerNamePreview.textContent = 'Could not load seller details';
+                sellerPhonePreview.textContent = 'Could not load seller details';
+            }
+        }
 
         // File input change event
         fileInput.addEventListener('change', handleFileSelect);
@@ -571,7 +614,7 @@
         }
 
         // Form submission
-        form.addEventListener('submit', function(e) {
+        form.addEventListener('submit', async function(e) {
             e.preventDefault();
 
             // Clear previous errors
@@ -581,8 +624,18 @@
             const isValid = validateForm();
 
             if (isValid && uploadedFiles.length > 0) {
+                if (!currentSellerProfile) {
+                    await loadSellerProfile();
+                }
+
+                if (!currentSellerProfile) {
+                    alert('Unable to load seller details from your profile. Please try again.');
+                    return;
+                }
+
                 // Create product object
                 const formData = new FormData(form);
+                const sellerName = getSellerNameFromProfile(currentSellerProfile);
                 const product = {
                     id: Date.now(), // Simple unique ID based on timestamp
                     productTitle: formData.get('productTitle'),
@@ -591,8 +644,13 @@
                     price: parseFloat(formData.get('price')),
                     location: formData.get('location'),
                     description: formData.get('description'),
-                    sellerName: formData.get('sellerName').trim(),
-                    contactPhone: formData.get('contactPhone'),
+                    sellerName,
+                    contactPhone: currentSellerProfile.phone || '',
+                    sellerEmail: currentSellerProfile.email || '',
+                    sellerCity: currentSellerProfile.city || '',
+                    sellerBio: currentSellerProfile.bio || '',
+                    ownerUserId: CURRENT_USER_ID || null,
+                    ownerUsername: (CURRENT_USERNAME || '').toLowerCase() || null,
                     images: [], // Will store base64 encoded images
                     dateAdded: new Date().toISOString()
                 };
@@ -665,21 +723,6 @@
                 isValid = false;
             }
 
-            // Validate Contact Phone
-            const contactPhone = formData.get('contactPhone').trim();
-            const phoneRegex = /^[\d\s\-\+\(\)]{10,}$/;
-            if (!contactPhone || !phoneRegex.test(contactPhone.replace(/\s/g, ''))) {
-                showError('contactPhone', 'Please enter a valid phone number');
-                isValid = false;
-            }
-
-            // Validate Seller Name
-            const sellerName = formData.get('sellerName').trim();
-            if (!sellerName) {
-                showError('sellerName', 'Seller name is required');
-                isValid = false;
-            }
-
             return isValid;
         }
 
@@ -734,6 +777,15 @@
         form.addEventListener('input', function() {
             successMessage.classList.remove('show');
         });
+
+        // Load seller details from profile when page loads.
+        loadSellerProfile();
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = '{{ url_for("logout") }}';
+            }
+        }
     </script>
 </body>
 </html>

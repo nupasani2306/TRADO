@@ -593,11 +593,14 @@
                 <li><a class="active" href="{{ url_for('home') }}">HOME</a></li>
                 <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
                 <li><a href="{{ url_for('add_item') }}">SELL</a></li>
-                <li><a href="{{ url_for('profile') }}">PROFILE</a></li>
             </ul>
             <div class="nav-buttons">
-                <a href="{{ url_for('login') }}" class="btn-login">Login</a>
-                <a href="{{ url_for('signup') }}" class="btn-signup">Sign Up</a>
+                {% if current_user_id %}
+                    <a href="{{ url_for('profile') }}" class="btn-login">Profile</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn-login">Login</a>
+                    <a href="{{ url_for('signup') }}" class="btn-signup">Sign Up</a>
+                {% endif %}
             </div>
         </div>
     </nav>
@@ -611,8 +614,13 @@
                 <h1>Buy & Sell Second-Hand Goods Easily</h1>
                 <p>Discover a sustainable marketplace where you can find amazing pre-loved items at great prices or sell your unused goods. Save money, reduce waste, and join a community of conscious consumers.</p>
                 <div class="hero-buttons">
-                    <a href="{{ url_for('login') }}" class="btn-primary">Start Buying</a>
-                    <a href="{{ url_for('login') }}" class="btn-secondary">Start Selling</a>
+                    {% if current_user_id %}
+                        <a href="{{ url_for('browse_products') }}" class="btn-primary">Start Buying</a>
+                        <a href="{{ url_for('add_item') }}" class="btn-secondary">Start Selling</a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="btn-primary">Start Buying</a>
+                        <a href="{{ url_for('login') }}" class="btn-secondary">Start Selling</a>
+                    {% endif %}
                 </div>
             </div>
             <img src="{{ url_for('static_assets', filename='home2.png') }}" alt="TRADO Marketplace" style="width: 100%; height: 100%; object-fit: cover; border-radius: 12px; border: 4px solid white;">
@@ -722,5 +730,13 @@
             <p class="footer-text">&copy; 2026 TRADO. All rights reserved. | A modern marketplace for sustainable second-hand trading.</p>
         </div>
     </footer>
+
+    <script>
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = '{{ url_for("logout") }}';
+            }
+        }
+    </script>
 </body>
 </html>

@@ -194,11 +194,10 @@
                 <li><a class="active" href="{{ url_for('home') }}">HOME</a></li>
                 <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
                 <li><a href="{{ url_for('add_item') }}">SELL</a></li>
-                <li><a href="{{ url_for('profile') }}">PROFILE</a></li>
             </ul>
             <div class="nav-buttons">
-                <a class="btn-login" href="{{ url_for('login') }}">Login</a>
-                <a class="btn-signup" href="{{ url_for('signup') }}">Sign up</a>
+                <a class="btn-login" href="{{ url_for('admin_dashboard') }}">Admin</a>
+                <a class="btn-signup" href="{{ url_for('logout') }}">Logout</a>
             </div>
         </div>
     </nav>
@@ -235,9 +234,9 @@
                     <input type="text" id="searchInput" placeholder="Search user, title or complaint">
                     <select id="statusFilter">
                         <option value="all">All Statuses</option>
-                        <option value="Open">Open</option>
-                        <option value="In Progress">In Progress</option>
-                        <option value="Resolved">Resolved</option>
+                        <option value="open">Open</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="resolved">Resolved</option>
                     </select>
                 </div>
             </div>
@@ -257,125 +256,38 @@
                         </tr>
                     </thead>
                     <tbody id="complaintsBody">
-                        <tr data-status="Open">
-                            <td>CMP-1021</td>
-                            <td>Neha Kulkarni</td>
-                            <td>Payment</td>
-                            <td>Amount deducted but seller did not receive order confirmation.</td>
-                            <td><span class="status-badge status-high">High</span></td>
-                            <td><span class="status-badge status-open">Open</span></td>
-                            <td>26 Feb 2026</td>
-                            <td>
-                                <button class="action-btn secondary" type="button">View</button>
-                                <button class="action-btn mark-resolved" type="button">Resolve</button>
-                            </td>
-                        </tr>
-                        <tr data-status="In Progress">
-                            <td>CMP-1020</td>
-                            <td>Arjun Patil</td>
-                            <td>Delivery</td>
-                            <td>Product delivered is different from listing photos and description.</td>
-                            <td><span class="status-badge">Medium</span></td>
-                            <td><span class="status-badge status-progress">In Progress</span></td>
-                            <td>25 Feb 2026</td>
-                            <td>
-                                <button class="action-btn secondary" type="button">View</button>
-                                <button class="action-btn mark-resolved" type="button">Resolve</button>
-                            </td>
-                        </tr>
-                        <tr data-status="Resolved">
-                            <td>CMP-1019</td>
-                            <td>Sana Khan</td>
-                            <td>Account</td>
-                            <td>Unable to reset password from registered email address.</td>
-                            <td><span class="status-badge">Low</span></td>
-                            <td><span class="status-badge status-resolved">Resolved</span></td>
-                            <td>24 Feb 2026</td>
-                            <td>
-                                <button class="action-btn secondary" type="button">View</button>
-                            </td>
-                        </tr>
-                        <tr data-status="Open">
-                            <td>CMP-1018</td>
-                            <td>Ritika Deshmukh</td>
-                            <td>Seller Conduct</td>
-                            <td>Seller asked for payment outside the platform after negotiation.</td>
-                            <td><span class="status-badge status-high">High</span></td>
-                            <td><span class="status-badge status-open">Open</span></td>
-                            <td>24 Feb 2026</td>
-                            <td>
-                                <button class="action-btn secondary" type="button">View</button>
-                                <button class="action-btn mark-resolved" type="button">Resolve</button>
-                            </td>
+                        <tr>
+                            <td colspan="8">Loading complaints...</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
         </section>
 
-        <section class="grid-two">
-            <div class="panel">
-                <div class="panel-header">
-                    <h3>Reported Listings</h3>
-                </div>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Listing</th>
-                                <th>Reason</th>
-                                <th>Reports</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>iPhone 13 Pro (Used)</td>
-                                <td>Suspected fake images</td>
-                                <td>4</td>
-                                <td><span class="status-badge status-progress">Reviewing</span></td>
-                            </tr>
-                            <tr>
-                                <td>Office Chair Set</td>
-                                <td>Misleading condition</td>
-                                <td>2</td>
-                                <td><span class="status-badge status-open">Open</span></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+        <section class="panel">
+            <div class="panel-header">
+                <h3>Users From Database</h3>
             </div>
-
-            <div class="panel">
-                <div class="panel-header">
-                    <h3>Disputes & Refunds</h3>
-                </div>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Case ID</th>
-                                <th>Parties</th>
-                                <th>Amount</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>DSP-309</td>
-                                <td>Buyer: Vikram · Seller: Aman</td>
-                                <td>₹8,200.00</td>
-                                <td><span class="status-badge status-progress">In Review</span></td>
-                            </tr>
-                            <tr>
-                                <td>DSP-308</td>
-                                <td>Buyer: Meera · Seller: Pooja</td>
-                                <td>₹2,150.00</td>
-                                <td><span class="status-badge status-resolved">Resolved</span></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>City</th>
+                            <th>Joined</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersBody">
+                        <tr>
+                            <td colspan="8">Loading users...</td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
         </section>
     </main>
@@ -383,6 +295,7 @@
     <script>
         (function () {
             const complaintsBody = document.getElementById('complaintsBody');
+            const usersBody = document.getElementById('usersBody');
             const searchInput = document.getElementById('searchInput');
             const statusFilter = document.getElementById('statusFilter');
 
@@ -391,12 +304,45 @@
             const metricProgress = document.getElementById('metricProgress');
             const metricResolved = document.getElementById('metricResolved');
 
+            let complaints = [];
+
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatDate(value) {
+                if (!value) return '-';
+                const date = new Date(value);
+                if (Number.isNaN(date.getTime())) return value;
+                return date.toLocaleDateString();
+            }
+
+            function toStatusText(status) {
+                if (status === 'in_progress') return 'In Progress';
+                if (status === 'resolved') return 'Resolved';
+                return 'Open';
+            }
+
+            function toStatusBadgeClass(status) {
+                if (status === 'in_progress') return 'status-progress';
+                if (status === 'resolved') return 'status-resolved';
+                return 'status-open';
+            }
+
+            function toPriorityBadgeClass(priority) {
+                return String(priority || '').toLowerCase() === 'high' ? 'status-high' : '';
+            }
+
             function recalcMetrics() {
-                const rows = Array.from(complaintsBody.querySelectorAll('tr'));
-                const total = rows.length;
-                const open = rows.filter((row) => row.dataset.status === 'Open').length;
-                const progress = rows.filter((row) => row.dataset.status === 'In Progress').length;
-                const resolved = rows.filter((row) => row.dataset.status === 'Resolved').length;
+                const total = complaints.length;
+                const open = complaints.filter((item) => item.status === 'open').length;
+                const progress = complaints.filter((item) => item.status === 'in_progress').length;
+                const resolved = complaints.filter((item) => item.status === 'resolved').length;
 
                 metricTotal.textContent = String(total);
                 metricOpen.textContent = String(open);
@@ -404,20 +350,97 @@
                 metricResolved.textContent = String(resolved);
             }
 
-            function applyFilters() {
-                const query = searchInput.value.trim().toLowerCase();
-                const selected = statusFilter.value;
-                const rows = Array.from(complaintsBody.querySelectorAll('tr'));
+            function renderComplaintsTable(items) {
+                if (!items.length) {
+                    complaintsBody.innerHTML = '<tr><td colspan="8">No complaints found.</td></tr>';
+                    return;
+                }
 
-                rows.forEach((row) => {
-                    const text = row.textContent.toLowerCase();
-                    const statusMatches = selected === 'all' || row.dataset.status === selected;
-                    const searchMatches = query === '' || text.includes(query);
-                    row.style.display = statusMatches && searchMatches ? '' : 'none';
-                });
+                complaintsBody.innerHTML = items.map((item) => {
+                    const statusText = toStatusText(item.status);
+                    const statusClass = toStatusBadgeClass(item.status);
+                    const priorityClass = toPriorityBadgeClass(item.priority);
+                    const complaintText = escapeHtml(item.complaint_text || item.title || '-');
+                    return `
+                        <tr data-id="${item.id}" data-status="${item.status}">
+                            <td>${escapeHtml(item.complaint_code)}</td>
+                            <td>${escapeHtml(item.user)}</td>
+                            <td>${escapeHtml(item.complaint_type)}</td>
+                            <td>${complaintText}</td>
+                            <td><span class="status-badge ${priorityClass}">${escapeHtml(item.priority || 'medium')}</span></td>
+                            <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                            <td>${formatDate(item.created_at)}</td>
+                            <td>
+                                ${item.status !== 'resolved' ? '<button class="action-btn mark-resolved" type="button">Resolve</button>' : ''}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
             }
 
-            complaintsBody.addEventListener('click', function (event) {
+            function applyFiltersAndRender() {
+                const query = searchInput.value.trim().toLowerCase();
+                const selected = statusFilter.value;
+
+                const filtered = complaints.filter((item) => {
+                    const haystack = `${item.user} ${item.title || ''} ${item.complaint_text || ''} ${item.complaint_type}`.toLowerCase();
+                    const statusMatches = selected === 'all' || item.status === selected;
+                    const searchMatches = query === '' || haystack.includes(query);
+                    return statusMatches && searchMatches;
+                });
+
+                renderComplaintsTable(filtered);
+            }
+
+            async function loadComplaints() {
+                try {
+                    const response = await fetch('/api/admin/complaints');
+                    const data = await response.json();
+                    if (!response.ok || data.error) {
+                        throw new Error(data.error || 'Failed to load complaints');
+                    }
+                    complaints = data;
+                    recalcMetrics();
+                    applyFiltersAndRender();
+                } catch (error) {
+                    complaintsBody.innerHTML = `<tr><td colspan="8">${escapeHtml(error.message)}</td></tr>`;
+                }
+            }
+
+            function renderUsersTable(users) {
+                if (!users.length) {
+                    usersBody.innerHTML = '<tr><td colspan="8">No users found.</td></tr>';
+                    return;
+                }
+
+                usersBody.innerHTML = users.map((user) => `
+                    <tr data-user-id="${user.id}">
+                        <td>${user.id}</td>
+                        <td>${escapeHtml(user.username || '-')}</td>
+                        <td>${escapeHtml(user.email || '-')}</td>
+                        <td>${escapeHtml(`${user.first_name || ''} ${user.last_name || ''}`.trim() || '-')}</td>
+                        <td>${escapeHtml(user.phone || '-')}</td>
+                        <td>${escapeHtml(user.city || '-')}</td>
+                        <td>${formatDate(user.created_at)}</td>
+                        <td><button class="action-btn secondary delete-user" type="button">Delete</button></td>
+                    </tr>
+                `).join('');
+            }
+
+            async function loadUsers() {
+                try {
+                    const response = await fetch('/api/admin/users');
+                    const data = await response.json();
+                    if (!response.ok || data.error) {
+                        throw new Error(data.error || 'Failed to load users');
+                    }
+                    renderUsersTable(data);
+                } catch (error) {
+                    usersBody.innerHTML = `<tr><td colspan="8">${escapeHtml(error.message)}</td></tr>`;
+                }
+            }
+
+            complaintsBody.addEventListener('click', async function (event) {
                 if (!event.target.classList.contains('mark-resolved')) {
                     return;
                 }
@@ -427,20 +450,65 @@
                     return;
                 }
 
-                row.dataset.status = 'Resolved';
-                const statusCell = row.children[5];
-                statusCell.innerHTML = '<span class="status-badge status-resolved">Resolved</span>';
-                event.target.remove();
+                const complaintId = row.dataset.id;
+                if (!complaintId) {
+                    return;
+                }
 
-                recalcMetrics();
-                applyFilters();
+                try {
+                    const response = await fetch(`/api/admin/complaints/${complaintId}/resolve`, {
+                        method: 'POST'
+                    });
+                    const result = await response.json();
+                    if (!response.ok || result.error) {
+                        throw new Error(result.error || 'Failed to resolve complaint');
+                    }
+                } catch (error) {
+                    alert(error.message);
+                    return;
+                }
+
+                await loadComplaints();
             });
 
-            searchInput.addEventListener('input', applyFilters);
-            statusFilter.addEventListener('change', applyFilters);
+            usersBody.addEventListener('click', async function (event) {
+                if (!event.target.classList.contains('delete-user')) {
+                    return;
+                }
 
-            recalcMetrics();
-            applyFilters();
+                const row = event.target.closest('tr');
+                if (!row) {
+                    return;
+                }
+
+                const userId = row.dataset.userId;
+                if (!userId) {
+                    return;
+                }
+
+                if (!confirm('Delete this user account? This cannot be undone.')) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/api/admin/users/${userId}`, {
+                        method: 'DELETE'
+                    });
+                    const result = await response.json();
+                    if (!response.ok || result.error) {
+                        throw new Error(result.error || 'Failed to delete user');
+                    }
+                    await loadUsers();
+                } catch (error) {
+                    alert(error.message);
+                }
+            });
+
+            searchInput.addEventListener('input', applyFiltersAndRender);
+            statusFilter.addEventListener('change', applyFiltersAndRender);
+
+            loadUsers();
+            loadComplaints();
         })();
     </script>
 </body>

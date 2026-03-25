@@ -516,6 +516,16 @@
             border-left: 4px solid var(--color-success);
         }
 
+        .backend-error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            padding: 0.85rem 1rem;
+            border-radius: 6px;
+            margin-bottom: 1.25rem;
+            border-left: 4px solid var(--color-error);
+            font-size: 0.9rem;
+        }
+
         /* ========================================
            RESPONSIVE DESIGN
            ======================================== */
@@ -610,10 +620,13 @@
                 <li><a class="active" href="{{ url_for('home') }}">HOME</a></li>
                 <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
                 <li><a href="{{ url_for('add_item') }}">SELL</a></li>
-                <li><a href="{{ url_for('profile') }}">PROFILE</a></li>
             </ul>
             <div class="nav-buttons">
-                <a href="{{ url_for('login') }}" class="btn-login">Login</a>
+                {% if current_user_id %}
+                    <a href="{{ url_for('profile') }}" class="btn-login">Profile</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn-login">Login</a>
+                {% endif %}
             </div>
         </div>
     </nav>
@@ -669,11 +682,11 @@
                 <h3>Create Account</h3>
                 <p class="form-subtitle">Fill in your details to get started</p>
 
-                <div class="success-message" id="successMessage">
-                    ✓ Account created successfully! Redirecting...
-                </div>
+                {% if error_message %}
+                <div class="backend-error" id="backendError">{{ error_message }}</div>
+                {% endif %}
 
-                <form id="signupForm">
+                <form id="signupForm" method="post" action="{{ url_for('signup') }}">
                     <!-- FULL NAME ROW -->
                     <div class="form-row">
                         <div class="form-group">
@@ -843,179 +856,13 @@
     <!-- JAVASCRIPT -->
     <script>
         const form = document.getElementById('signupForm');
-        const successMessage = document.getElementById('successMessage');
+        const backendError = document.getElementById('backendError');
 
-        // Form validation
-        form.addEventListener('submit', function(e) {
-            e.preventDefault();
-            clearErrors();
-
-            const formData = new FormData(form);
-            let isValid = true;
-
-            // Validate First Name
-            const firstName = formData.get('firstName').trim();
-            if (!firstName) {
-                showError('firstName', 'First name is required');
-                isValid = false;
-            }
-
-            // Validate Last Name
-            const lastName = formData.get('lastName').trim();
-            if (!lastName) {
-                showError('lastName', 'Last name is required');
-                isValid = false;
-            }
-
-            // Validate Email
-            const email = formData.get('email').trim();
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            if (!email || !emailRegex.test(email)) {
-                showError('email', 'Please enter a valid email address');
-                isValid = false;
-            }
-
-            // Validate Phone
-            const phone = formData.get('phone').trim();
-            const phoneRegex = /^[\d\s\-\+\(\)]{10,}$/;
-            if (!phone || !phoneRegex.test(phone.replace(/\s/g, ''))) {
-                showError('phone', 'Please enter a valid phone number');
-                isValid = false;
-            }
-
-            // Validate Address
-            const address = formData.get('address').trim();
-            if (!address) {
-                showError('address', 'Address is required');
-                isValid = false;
-            }
-
-            // Validate City
-            const city = formData.get('city').trim();
-            if (!city) {
-                showError('city', 'City is required');
-                isValid = false;
-            }
-
-            // Validate State
-            const state = formData.get('state').trim();
-            if (!state) {
-                showError('state', 'State/Province is required');
-                isValid = false;
-            }
-
-            // Validate Zip
-            const zip = formData.get('zip').trim();
-            if (!zip) {
-                showError('zip', 'Zip/Postal code is required');
-                isValid = false;
-            }
-
-            // Validate Country
-            const country = formData.get('country');
-            if (!country) {
-                showError('country', 'Please select a country');
-                isValid = false;
-            }
-
-            // Validate User Type
-            const userType = formData.get('userType');
-            if (!userType) {
-                const userTypeGroup = document.querySelector('[name="userType"]').closest('.form-group');
-                userTypeGroup.classList.add('error');
-                isValid = false;
-            }
-
-            // Validate Birth Date (must be 18+)
-            const birthDate = new Date(formData.get('birthDate'));
-            const today = new Date();
-            const age = today.getFullYear() - birthDate.getFullYear();
-            const monthDiff = today.getMonth() - birthDate.getMonth();
-            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-                if (age < 18 || (age === 18 && monthDiff < 0) || (age === 18 && monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-                    showError('birthDate', 'You must be at least 18 years old');
-                    isValid = false;
-                }
-            }
-
-            // Validate Password
-            const password = formData.get('password');
-            if (password.length < 8) {
-                showError('password', 'Password must be at least 8 characters long');
-                isValid = false;
-            }
-
-            // Validate Password Match
-            const confirmPassword = formData.get('confirmPassword');
-            if (password !== confirmPassword) {
-                showError('confirmPassword', 'Passwords do not match');
-                isValid = false;
-            }
-
-            // Validate Terms
-            const terms = formData.get('terms');
-            if (!terms) {
-                const termsGroup = document.getElementById('terms').closest('.form-group');
-                termsGroup.classList.add('error');
-                isValid = false;
-            }
-
-            if (isValid) {
-                // Show success message
-                successMessage.style.display = 'block';
-                
-                // Simulate form submission (in real application, send to backend)
-                console.log('Form Data:', {
-                    firstName: firstName,
-                    lastName: lastName,
-                    email: email,
-                    phone: phone,
-                    address: address,
-                    city: city,
-                    state: state,
-                    zip: zip,
-                    country: country,
-                    userType: formData.get('userType'),
-                    birthDate: formData.get('birthDate'),
-                    newsletter: formData.get('newsletter') === 'on'
-                });
-
-                // Redirect after 2 seconds
-                setTimeout(() => {
-                    window.location.href = "{{ url_for('browse_products') }}";
-                }, 2000);
-            } else {
-                // Scroll to first error
-                const firstError = form.querySelector('.error');
-                if (firstError) {
-                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-            }
-        });
-
-        // Helper function to show error
-        function showError(fieldId, message) {
-            const field = document.getElementById(fieldId);
-            const formGroup = field.closest('.form-group');
-            formGroup.classList.add('error');
-            const errorMessage = formGroup.querySelector('.error-message');
-            if (errorMessage) {
-                errorMessage.textContent = message;
-            }
-        }
-
-        // Helper function to clear all errors
-        function clearErrors() {
-            const errorGroups = document.querySelectorAll('.form-group.error');
-            errorGroups.forEach(group => {
-                group.classList.remove('error');
+        if (backendError) {
+            form.addEventListener('input', function() {
+                backendError.style.display = 'none';
             });
         }
-
-        // Clear success message when user starts typing
-        form.addEventListener('input', function() {
-            successMessage.style.display = 'none';
-        });
 
         // Password toggle functionality
         const passwordToggle = document.getElementById('password-toggle');
@@ -1046,6 +893,12 @@
                 eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
             }
         });
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                window.location.href = '{{ url_for("logout") }}';
+            }
+        }
     </script>
 </body>
 </html>
