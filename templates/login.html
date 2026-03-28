@@ -131,8 +131,37 @@
             display: flex;
             gap: 1rem;
             align-items: center;
+            margin-left: auto;
+        }
+        .nav-profile-avatar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--color-white);
+            color: var(--color-green-dark);
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-decoration: none;
+            cursor: pointer;
+            overflow: hidden;
+            border: 2px solid var(--color-green-dark);
+            transition: all 0.3s ease;
+            flex-shrink: 0;
         }
 
+        .nav-profile-avatar:hover {
+            transform: scale(1.06);
+            box-shadow: 0 0 0 3px rgba(26, 122, 74, 0.3);
+        }
+
+        .nav-profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
         .btn-signup {
             background-color: var(--color-green-dark);
             color: var(--color-white);
@@ -562,12 +591,12 @@
         <div class="nav-container">
             <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
             <ul class="nav-links">
-                <li><a href="{{ url_for('browse_products') }}">BUY</a></li>
+                <li><a href="{{ url_for('browse_products') }}">BROWSE</a></li>
                 <li><a href="{{ url_for('add_item') }}">SELL</a></li>
             </ul>
             <div class="nav-buttons">
                 {% if current_user_id %}
-                    <a href="{{ url_for('profile') }}" class="btn-login">Profile</a>
+                    <a href="{{ url_for('profile') }}" class="nav-profile-avatar" id="navProfileAvatar" title="Go to profile">👤</a>
                 {% else %}
                     <a href="{{ url_for('signup') }}" class="btn-signup">Sign Up</a>
                 {% endif %}
@@ -675,6 +704,40 @@
                 window.location.href = '{{ url_for("logout") }}';
             }
         }
+    </script>
+
+    <script>
+        const CURRENT_USER_ID_NAV = Number('{{ current_user_id|default(0) }}');
+
+        function updateNavProfileAvatar() {
+            if (!CURRENT_USER_ID_NAV) return;
+
+            const avatarEl = document.getElementById('navProfileAvatar');
+            if (!avatarEl) return;
+
+            fetch(`/api/profile/${CURRENT_USER_ID_NAV}`)
+                .then(res => res.json())
+                .then(userData => {
+                    if (userData.error || !userData) return;
+
+                    const imageUrl = userData.profile_picture;
+                    const firstName = userData.first_name || '';
+                    const lastName = userData.last_name || '';
+
+                    if (imageUrl) {
+                        const cacheBustedUrl = imageUrl.includes('?')
+                            ? `${imageUrl}&t=${Date.now()}`
+                            : `${imageUrl}?t=${Date.now()}`;
+                        avatarEl.innerHTML = `<img src="${cacheBustedUrl}" alt="Profile">`;
+                    } else {
+                        const initials = `${(firstName[0] || '').toUpperCase()}${(lastName[0] || '').toUpperCase()}` || 'U';
+                        avatarEl.textContent = initials;
+                    }
+                })
+                .catch(err => console.error('Error loading nav avatar:', err));
+        }
+
+        document.addEventListener('DOMContentLoaded', updateNavProfileAvatar);
     </script>
 </body>
 </html>

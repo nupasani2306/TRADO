@@ -137,6 +137,37 @@
             display: flex;
             gap: 1rem;
             align-items: center;
+            margin-left: auto;
+        }
+
+        .nav-profile-avatar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--color-white);
+            color: var(--color-green-dark);
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-decoration: none;
+            cursor: pointer;
+            overflow: hidden;
+            border: 2px solid var(--color-green-dark);
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .nav-profile-avatar:hover {
+            transform: scale(1.06);
+            box-shadow: 0 0 0 3px rgba(26, 122, 74, 0.3);
+        }
+
+        .nav-profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
 
         .btn-logout {
@@ -655,7 +686,7 @@
                 <li><a href="{{ url_for('add_item') }}">Sell</a></li>
             </ul>
             <div class="nav-buttons">
-                <a href="{{ url_for('profile') }}" class="btn-login">Profile</a>
+                <a href="{{ url_for('profile') }}" class="nav-profile-avatar" id="navProfileAvatar" title="Go to profile">👤</a>
                 <button class="btn-logout" onclick="logout()">Logout</button>
             </div>
         </div>
@@ -681,8 +712,8 @@
                     <div class="stat-label">Wishlist Items</div>
                 </div>
                 <div class="stat-item">
-                    <div class="stat-number" id="memberSince">0</div>
-                    <div class="stat-label">Days Member</div>
+                    <div class="stat-number" id="productsAddedCount">0</div>
+                    <div class="stat-label">Products Added</div>
                 </div>
             </div>
         </aside>
@@ -731,14 +762,9 @@
 
 
 
-                        <div class="form-group">
-                            <label for="bio">Bio</label>
-                            <textarea id="bio" name="bio" placeholder="Tell us about yourself..."></textarea>
-                        </div>
-
                         <div class="form-row">
                             <div class="form-group">
-                                <label for="address">Street Address</label>
+                                <label for="address">Address</label>
                                 <input type="text" id="address" name="address" placeholder="123 Main Street">
                             </div>
                             <div class="form-group">
@@ -833,6 +859,28 @@
             }
         }
 
+        function renderProfileAvatar(userData, fullName) {
+            const avatarElement = document.getElementById('profileAvatar');
+            const removeBtn = document.getElementById('removePicBtn');
+            const imageUrl = userData.profile_picture;
+
+            if (imageUrl) {
+                const cacheBustedUrl = imageUrl.includes('?')
+                    ? `${imageUrl}&t=${Date.now()}`
+                    : `${imageUrl}?t=${Date.now()}`;
+
+                avatarElement.innerHTML = `<img src="${cacheBustedUrl}" alt="${fullName || 'Profile picture'}">`;
+                removeBtn.style.display = 'inline-block';
+                return;
+            }
+
+            const firstInitial = (userData.first_name || userData.username || userData.email || 'U').trim().charAt(0);
+            const lastInitial = (userData.last_name || '').trim().charAt(0);
+            const initials = `${firstInitial}${lastInitial}`.trim().toUpperCase() || 'U';
+            avatarElement.textContent = initials;
+            removeBtn.style.display = 'none';
+        }
+
         // Load user profile data
         function loadProfile() {
             if (!CURRENT_USER_ID) {
@@ -855,33 +903,16 @@
                 document.getElementById('lastName').value = userData.last_name || '';
                 document.getElementById('email').value = userData.email || '';
                 document.getElementById('phone').value = userData.phone || '';
-                document.getElementById('bio').value = userData.bio || '';
                 document.getElementById('address').value = userData.address || '';
                 document.getElementById('city').value = userData.city || '';
                 document.getElementById('zipCode').value = userData.zip_code || '';
 
                 // Update sidebar
-                const fullName = `${userData.first_name} ${userData.last_name}`;
+                const fullName = `${userData.first_name || ''} ${userData.last_name || ''}`.trim() || userData.username || userData.email || 'User';
                 document.getElementById('profileName').textContent = fullName;
-                document.getElementById('profileEmail').textContent = userData.email;
+                document.getElementById('profileEmail').textContent = userData.email || '';
 
-                // Load profile picture if exists
-                if (userData.profile_picture) {
-                    const avatarElement = document.getElementById('profileAvatar');
-                    avatarElement.innerHTML = `<img src="${userData.profile_picture}" alt="${fullName}">`;
-                    document.getElementById('removePicBtn').style.display = 'inline-block';
-                } else {
-                    // Show initials
-                    const initials = (userData.first_name[0] + userData.last_name[0]).toUpperCase();
-                    document.getElementById('profileAvatar').textContent = initials;
-                    document.getElementById('removePicBtn').style.display = 'none';
-                }
-
-                // Calculate days as member
-                const createdDate = new Date(userData.created_at);
-                const today = new Date();
-                const daysAsMember = Math.floor((today - createdDate) / (1000 * 60 * 60 * 24));
-                document.getElementById('memberSince').textContent = daysAsMember;
+                renderProfileAvatar(userData, fullName);
             })
             .catch(error => {
                 console.error('Error loading profile:', error);
@@ -1052,6 +1083,8 @@
                 return byId || (!!CURRENT_USERNAME && byUsername);
             });
 
+            document.getElementById('productsAddedCount').textContent = myProducts.length;
+
             if (myProducts.length === 0) {
                 listingsContent.innerHTML = `
                     <div class="empty-state">
@@ -1099,7 +1132,6 @@
                         last_name: document.getElementById('lastName').value,
                         email: document.getElementById('email').value,
                         phone: document.getElementById('phone').value,
-                        bio: document.getElementById('bio').value,
                         address: document.getElementById('address').value,
                         city: document.getElementById('city').value,
                         zip_code: document.getElementById('zipCode').value
@@ -1150,7 +1182,12 @@
             .then(data => {
                 if (data.message) {
                     console.log('Picture uploaded:', data);
-                    // Reload profile to show the new picture
+
+                    if (data.picture_url) {
+                        renderProfileAvatar({ profile_picture: data.picture_url }, 'Profile picture');
+                    }
+
+                    // Reload profile to sync with server data
                     loadProfile();
                 } else if (data.error) {
                     showAlert('error', data.error);
@@ -1249,6 +1286,38 @@
             // API call would go here
             showAlert('success', `"${productName}" added to wishlist!`);
         }
+
+        const CURRENT_USER_ID_NAV = Number('{{ current_user_id|default(0) }}');
+
+        function updateNavProfileAvatar() {
+            if (!CURRENT_USER_ID_NAV) return;
+
+            const avatarEl = document.getElementById('navProfileAvatar');
+            if (!avatarEl) return;
+
+            fetch(`/api/profile/${CURRENT_USER_ID_NAV}`)
+                .then(res => res.json())
+                .then(userData => {
+                    if (userData.error || !userData) return;
+
+                    const imageUrl = userData.profile_picture;
+                    const firstName = userData.first_name || '';
+                    const lastName = userData.last_name || '';
+
+                    if (imageUrl) {
+                        const cacheBustedUrl = imageUrl.includes('?')
+                            ? `${imageUrl}&t=${Date.now()}`
+                            : `${imageUrl}?t=${Date.now()}`;
+                        avatarEl.innerHTML = `<img src="${cacheBustedUrl}" alt="Profile">`;
+                    } else {
+                        const initials = `${(firstName[0] || '').toUpperCase()}${(lastName[0] || '').toUpperCase()}` || 'U';
+                        avatarEl.textContent = initials;
+                    }
+                })
+                .catch(err => console.error('Error loading nav avatar:', err));
+        }
+
+        document.addEventListener('DOMContentLoaded', updateNavProfileAvatar);
     </script>
 </body>
 </html>

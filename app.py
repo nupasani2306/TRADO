@@ -243,6 +243,30 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+def normalize_profile_picture_url(picture_value: str | None) -> str | None:
+    if not picture_value:
+        return None
+
+    value = str(picture_value).strip()
+    if not value:
+        return None
+
+    if value.startswith(("http://", "https://", "data:")):
+        return value
+
+    if value.startswith("/"):
+        return value
+
+    if value.startswith("assets/"):
+        return f"/{value}"
+
+    if value.startswith("profile_pictures/"):
+        return f"/assets/{value}"
+
+    # Legacy fallback where only filename may be stored.
+    return f"/assets/profile_pictures/{value}"
+
+
 @app.route("/")
 def home():
     current_user_id = session.get("user_id")
@@ -460,6 +484,9 @@ def get_profile(user_id):
         if not username_value and email_value:
             username_value = email_value.split("@")[0]
 
+        raw_profile_picture = user["profile_picture"] if "profile_picture" in user.keys() else None
+        profile_picture_url = normalize_profile_picture_url(raw_profile_picture)
+
         return jsonify({
             "id": user["id"],
             "username": username_value,
@@ -471,7 +498,7 @@ def get_profile(user_id):
             "address": user["address"] if "address" in user.keys() else "",
             "city": user["city"] if "city" in user.keys() else "",
             "zip_code": user["zip_code"] if "zip_code" in user.keys() else "",
-            "profile_picture": user["profile_picture"] if "profile_picture" in user.keys() else None,
+            "profile_picture": profile_picture_url,
             "created_at": user["created_at"] if "created_at" in user.keys() else datetime.now().isoformat()
         }), 200
     except Exception as e:
@@ -538,12 +565,20 @@ def upload_profile_picture(user_id):
         # Update database with picture path
         picture_url = f"/assets/profile_pictures/{filename}"
         conn = get_db_connection()
-        conn.execute(
+        cursor = conn.execute(
             "UPDATE users SET profile_picture = ?, updated_at = ? WHERE id = ?",
             (picture_url, datetime.now(), user_id)
         )
         conn.commit()
         conn.close()
+
+        if cursor.rowcount == 0:
+            try:
+                if file_path.exists():
+                    file_path.unlink()
+            except Exception:
+                pass
+            return jsonify({"error": "User not found"}), 404
 
         return jsonify({"message": "Profile picture uploaded successfully", "picture_url": picture_url}), 200
     except Exception as e:
