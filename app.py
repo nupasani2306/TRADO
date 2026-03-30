@@ -3,17 +3,19 @@ import sqlite3
 from datetime import datetime
 import re
 from werkzeug.utils import secure_filename
-from flask import Flask, abort, render_template, send_from_directory, request, jsonify, redirect, url_for, session
+from flask import Flask, abort, render_template, send_from_directory, request, redirect, url_for, session
 
 app = Flask(__name__)
 app.secret_key = "trado-dev-secret-key"
 PROJECT_ROOT = Path(__file__).resolve().parent
 STATIC_DIR = PROJECT_ROOT / "static"
 PROFILE_PICS_DIR = PROJECT_ROOT / "static" / "profile_pictures"
+PRODUCT_PICS_DIR = PROJECT_ROOT / "static" / "product_pictures"
 DB_PATH = PROJECT_ROOT / "users.db"
 
 # Create profile pictures directory if it doesn't exist
 PROFILE_PICS_DIR.mkdir(parents=True, exist_ok=True)
+PRODUCT_PICS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Configuration for file uploads
 ALLOWED_EXTENSIONS = {'jpg', 'jpeg', 'png', 'gif', 'webp'}
@@ -63,6 +65,16 @@ def get_users_table_columns() -> set[str]:
     return {row["name"] for row in rows}
 
 
+def table_exists(table_name: str) -> bool:
+    conn = get_db_connection()
+    row = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        (table_name,),
+    ).fetchone()
+    conn.close()
+    return row is not None
+
+
 def ensure_profile_columns() -> set[str]:
     """Ensure legacy SQLite users table has columns needed by profile pages."""
     required_columns = {
@@ -94,22 +106,79 @@ def ensure_profile_columns() -> set[str]:
 
 
 def ensure_wishlist_table() -> None:
-    """Ensure wishlist table exists for environments using an older DB file."""
+    """Ensure wishlist table exists. Create it via create_db.py if missing."""
+    if not table_exists("wishlist"):
+        raise RuntimeError("Missing table: wishlist. Run create_db.py to initialize the database schema.")
+
+
+def ensure_products_table() -> None:
+    """Ensure products table exists. Create it via create_db.py if missing."""
+    if not table_exists("products"):
+        raise RuntimeError("Missing table: products. Run create_db.py to initialize the database schema.")
+
+
+def seed_default_products_if_empty() -> None:
+    """Insert starter catalog products for bundled static images if missing."""
+    ensure_products_table()
     conn = get_db_connection()
     try:
-        conn.execute(
+        now = datetime.now()
+        default_products = [
+            (
+                0,
+                "admin",
+                "Vintage Leather Jacket",
+                "Clothing",
+                "Good",
+                1499.0,
+                "Mumbai",
+                "A stylish vintage leather jacket in good condition. Classic fit and warm lining.",
+                "/assets/lj.jpg",
+                now.replace(microsecond=0),
+            ),
+            (
+                0,
+                "admin",
+                "Samsung Galaxy S10",
+                "Electronics",
+                "Fair",
+                18500.0,
+                "Bengaluru",
+                "Unlocked Samsung Galaxy S10. Minor scratches on the back but fully functional.",
+                "/assets/s10.jpg",
+                now.replace(microsecond=0),
+            ),
+            (
+                0,
+                "admin",
+                "Ikea Coffee Table",
+                "Furniture",
+                "Good",
+                3100.0,
+                "Chennai",
+                "Simple and sturdy coffee table from Ikea. A few scuffs but structurally fine.",
+                "/assets/ct.jpg",
+                now.replace(microsecond=0),
+            ),
+        ]
+
+        existing_images = {
+            row["image_url"]
+            for row in conn.execute("SELECT image_url FROM products WHERE image_url IS NOT NULL").fetchall()
+        }
+        missing_products = [item for item in default_products if item[8] not in existing_images]
+        if not missing_products:
+            return
+
+        conn.executemany(
             """
-            CREATE TABLE IF NOT EXISTS wishlist (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                product_id TEXT NOT NULL,
-                product_name TEXT NOT NULL,
-                product_price REAL,
-                product_image TEXT,
-                added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+            INSERT INTO products (
+                owner_user_id, owner_username, product_title, category,
+                item_condition, price, location, description, image_url, created_at
             )
-            """
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            missing_products,
         )
         conn.commit()
     finally:
@@ -117,29 +186,9 @@ def ensure_wishlist_table() -> None:
 
 
 def ensure_complaints_table() -> None:
-    """Ensure complaints table exists for admin complaint management."""
-    conn = get_db_connection()
-    try:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS complaints (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                complaint_code TEXT UNIQUE,
-                user_id INTEGER NOT NULL,
-                complaint_type TEXT NOT NULL DEFAULT 'other',
-                title TEXT,
-                complaint_text TEXT NOT NULL,
-                priority TEXT NOT NULL DEFAULT 'medium',
-                status TEXT NOT NULL DEFAULT 'open',
-                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                resolved_at DATETIME,
-                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-            )
-            """
-        )
-        conn.commit()
-    finally:
-        conn.close()
+    """Ensure complaints table exists. Create it via create_db.py if missing."""
+    if not table_exists("complaints"):
+        raise RuntimeError("Missing table: complaints. Run create_db.py to initialize the database schema.")
 
 
 def is_admin_session() -> bool:
@@ -420,13 +469,158 @@ def signup():
 @app.route("/browse-products")
 def browse_products():
     current_user_id = session.get("user_id")
-    return render_template("browse-products.html", current_user_id=current_user_id)
+    ensure_products_table()
+    seed_default_products_if_empty()
+    ensure_wishlist_table()
+
+    selected_category = request.args.get("category", "").strip()
+    selected_sort = request.args.get("sort", "newest").strip() or "newest"
+
+    order_by = "created_at DESC"
+    if selected_sort == "price-low":
+        order_by = "price ASC"
+    elif selected_sort == "price-high":
+        order_by = "price DESC"
+    elif selected_sort == "title":
+        order_by = "product_title ASC"
+
+    conn = get_db_connection()
+    if selected_category:
+        products = conn.execute(
+            f"""
+            SELECT id, owner_user_id, owner_username, product_title, category, item_condition, price,
+                   location, description, image_url, created_at
+            FROM products
+            WHERE category = ?
+            ORDER BY {order_by}
+            """,
+            (selected_category,),
+        ).fetchall()
+    else:
+        products = conn.execute(
+            f"""
+            SELECT id, owner_user_id, owner_username, product_title, category, item_condition, price,
+                   location, description, image_url, created_at
+            FROM products
+            ORDER BY {order_by}
+            """
+        ).fetchall()
+
+    wishlist_product_ids = set()
+    if current_user_id:
+        wishlist_rows = conn.execute(
+            "SELECT product_id FROM wishlist WHERE user_id = ?",
+            (current_user_id,),
+        ).fetchall()
+        wishlist_product_ids = {str(row["product_id"]) for row in wishlist_rows}
+
+    conn.close()
+
+    return render_template(
+        "browse-products.html",
+        current_user_id=current_user_id,
+        products=products,
+        selected_category=selected_category,
+        selected_sort=selected_sort,
+        wishlist_product_ids=wishlist_product_ids,
+        browse_message=request.args.get("message", "").strip(),
+    )
 
 
-@app.route("/add-item")
+@app.route("/add-item", methods=["GET", "POST"])
 def add_item():
     current_user_id = session.get("user_id")
-    return render_template("add-item.html", current_user_id=current_user_id)
+    if not current_user_id:
+        return redirect(url_for("login"))
+
+    if request.method == "GET":
+        return render_template("add-item.html", current_user_id=current_user_id, form_error=None)
+
+    ensure_products_table()
+
+    title = request.form.get("productTitle", "").strip()
+    category = request.form.get("category", "").strip()
+    condition = request.form.get("condition", "").strip()
+    price_raw = request.form.get("price", "").strip()
+    location = request.form.get("location", "").strip()
+    description = request.form.get("description", "").strip()
+
+    if not all([title, category, condition, price_raw, location, description]):
+        return render_template(
+            "add-item.html",
+            current_user_id=current_user_id,
+            form_error="Please fill in all required fields.",
+        )
+
+    try:
+        price = float(price_raw)
+        if price < 0:
+            raise ValueError("negative")
+    except Exception:
+        return render_template(
+            "add-item.html",
+            current_user_id=current_user_id,
+            form_error="Please enter a valid price.",
+        )
+
+    image_url = None
+    uploaded_images = request.files.getlist("images")
+    image_file = next((f for f in uploaded_images if f and (f.filename or "").strip()), None)
+    if not image_file:
+        return render_template(
+            "add-item.html",
+            current_user_id=current_user_id,
+            form_error="Please upload a product image.",
+        )
+
+    if image_file:
+        if not allowed_file(image_file.filename):
+            return render_template(
+                "add-item.html",
+                current_user_id=current_user_id,
+                form_error="Invalid image type. Allowed: jpg, jpeg, png, gif, webp.",
+            )
+
+        if len(image_file.read()) > MAX_FILE_SIZE:
+            return render_template(
+                "add-item.html",
+                current_user_id=current_user_id,
+                form_error="Image exceeds 5MB limit.",
+            )
+        image_file.seek(0)
+
+        ext = image_file.filename.rsplit('.', 1)[1].lower()
+        filename = secure_filename(f"product_{current_user_id}_{datetime.now().timestamp()}.{ext}")
+        save_path = PRODUCT_PICS_DIR / filename
+        image_file.save(save_path)
+        image_url = f"/assets/product_pictures/{filename}"
+
+    conn = get_db_connection()
+    conn.execute(
+        """
+        INSERT INTO products (
+            owner_user_id, owner_username, product_title, category,
+            item_condition, price, location, description, image_url, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            int(current_user_id),
+            (session.get("username") or "").strip().lower(),
+            title,
+            category,
+            condition,
+            price,
+            location,
+            description,
+            image_url,
+            datetime.now(),
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("browse_products", message="Product added successfully."))
 
 
 @app.route("/admin-dashboard")
@@ -437,12 +631,257 @@ def admin_dashboard():
     return render_template("admin-dashboard.html", current_user_id=current_user_id)
 
 
-@app.route("/profile")
+@app.route("/profile", methods=["GET", "POST"])
 def profile():
     current_user_id = session.get("user_id")
     if not current_user_id:
         return redirect(url_for("login"))
-    return render_template("profile.html", current_user_id=current_user_id)
+
+    ensure_profile_columns()
+    ensure_wishlist_table()
+    ensure_products_table()
+
+    profile_message = ""
+    profile_error = ""
+
+    if request.method == "POST":
+        form_data = {
+            "first_name": request.form.get("first_name", "").strip(),
+            "last_name": request.form.get("last_name", "").strip(),
+            "email": request.form.get("email", "").strip(),
+            "phone": request.form.get("phone", "").strip(),
+            "address": request.form.get("address", "").strip(),
+            "city": request.form.get("city", "").strip(),
+            "zip_code": request.form.get("zip_code", "").strip(),
+        }
+
+        conn = get_db_connection()
+        try:
+            cursor = conn.execute(
+                """
+                UPDATE users
+                SET first_name = ?, last_name = ?, email = ?, phone = ?,
+                    address = ?, city = ?, zip_code = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    form_data["first_name"],
+                    form_data["last_name"],
+                    form_data["email"],
+                    form_data["phone"],
+                    form_data["address"],
+                    form_data["city"],
+                    form_data["zip_code"],
+                    datetime.now(),
+                    int(current_user_id),
+                ),
+            )
+            conn.commit()
+
+            if cursor.rowcount == 0:
+                profile_error = "Profile record was not found for this account."
+            else:
+                profile_message = "Profile updated successfully."
+        except sqlite3.IntegrityError:
+            profile_error = "This email is already used by another account."
+        except Exception:
+            profile_error = "Could not update profile details. Please try again."
+        finally:
+            conn.close()
+
+    conn = get_db_connection()
+    user = conn.execute(
+        """
+        SELECT id, username, email, first_name, last_name, phone, address, city, zip_code, profile_picture
+        FROM users
+        WHERE id = ?
+        """,
+        (int(current_user_id),),
+    ).fetchone()
+
+    wishlist_items = conn.execute(
+        """
+        SELECT id, product_id, product_name, product_price, product_image, added_at
+        FROM wishlist
+        WHERE user_id = ?
+        ORDER BY added_at DESC
+        """,
+        (int(current_user_id),),
+    ).fetchall()
+
+    listings = conn.execute(
+        """
+        SELECT id, product_title, category, item_condition, price, location, image_url, created_at
+        FROM products
+        WHERE owner_user_id = ?
+        ORDER BY created_at DESC
+        """,
+        (int(current_user_id),),
+    ).fetchall()
+    conn.close()
+
+    if user is None and not profile_error:
+        profile_error = "No profile record exists for this login."
+
+    return render_template(
+        "profile.html",
+        current_user_id=current_user_id,
+        profile_user=user,
+        wishlist_items=wishlist_items,
+        listings=listings,
+        profile_message=profile_message,
+        profile_error=profile_error,
+    )
+
+
+@app.route("/wishlist/add", methods=["POST"])
+def wishlist_add_form():
+    current_user_id = session.get("user_id")
+    if not current_user_id:
+        return redirect(url_for("login"))
+
+    ensure_wishlist_table()
+    ensure_products_table()
+
+    product_id = request.form.get("product_id", "").strip()
+    if not product_id:
+        return redirect(url_for("browse_products", message="Invalid product."))
+
+    conn = get_db_connection()
+    product = conn.execute(
+        "SELECT id, product_title, price, image_url FROM products WHERE id = ?",
+        (product_id,),
+    ).fetchone()
+    if not product:
+        conn.close()
+        return redirect(url_for("browse_products", message="Product not found."))
+
+    existing = conn.execute(
+        "SELECT id FROM wishlist WHERE user_id = ? AND product_id = ?",
+        (int(current_user_id), str(product_id)),
+    ).fetchone()
+    if not existing:
+        conn.execute(
+            """
+            INSERT INTO wishlist (user_id, product_id, product_name, product_price, product_image)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                int(current_user_id),
+                str(product["id"]),
+                product["product_title"],
+                product["price"],
+                product["image_url"],
+            ),
+        )
+        conn.commit()
+    conn.close()
+    return redirect(url_for("browse_products", message="Wishlist updated."))
+
+
+@app.route("/profile/wishlist/<int:item_id>/remove", methods=["POST"])
+def profile_remove_wishlist_item(item_id):
+    current_user_id = session.get("user_id")
+    if not current_user_id:
+        return redirect(url_for("login"))
+
+    ensure_wishlist_table()
+    conn = get_db_connection()
+    conn.execute(
+        "DELETE FROM wishlist WHERE id = ? AND user_id = ?",
+        (item_id, int(current_user_id)),
+    )
+    conn.commit()
+    conn.close()
+    return redirect(url_for("profile"))
+
+
+@app.route("/profile/listings/<int:product_id>/delete", methods=["POST"])
+def profile_delete_listing(product_id):
+    current_user_id = session.get("user_id")
+    if not current_user_id:
+        return redirect(url_for("login"))
+
+    ensure_products_table()
+    ensure_wishlist_table()
+
+    conn = get_db_connection()
+    listing = conn.execute(
+        "SELECT image_url FROM products WHERE id = ? AND owner_user_id = ?",
+        (product_id, int(current_user_id)),
+    ).fetchone()
+    if listing:
+        image_url = listing["image_url"] or ""
+        if image_url.startswith("/assets/product_pictures/"):
+            filename = image_url.split("/")[-1]
+            image_path = PRODUCT_PICS_DIR / filename
+            if image_path.exists() and image_path.is_file():
+                try:
+                    image_path.unlink()
+                except Exception:
+                    pass
+
+        conn.execute(
+            "DELETE FROM products WHERE id = ? AND owner_user_id = ?",
+            (product_id, int(current_user_id)),
+        )
+        conn.execute(
+            "DELETE FROM wishlist WHERE product_id = ?",
+            (str(product_id),),
+        )
+        conn.commit()
+    conn.close()
+
+    return redirect(url_for("profile"))
+
+
+@app.route("/seller/<int:seller_id>")
+def seller_details(seller_id):
+    current_user_id = session.get("user_id")
+    ensure_profile_columns()
+    ensure_products_table()
+
+    if seller_id <= 0:
+        return redirect(url_for("browse_products", message="Seller details are unavailable for this listing."))
+
+    conn = get_db_connection()
+    seller = conn.execute(
+        """
+        SELECT id, username, first_name, last_name, email, phone, city, profile_picture, created_at
+        FROM users
+        WHERE id = ?
+        """,
+        (seller_id,),
+    ).fetchone()
+
+    if not seller:
+        conn.close()
+        return redirect(url_for("browse_products", message="Seller not found."))
+
+    listing_count = conn.execute(
+        "SELECT COUNT(*) AS count FROM products WHERE owner_user_id = ?",
+        (seller_id,),
+    ).fetchone()["count"]
+
+    recent_products = conn.execute(
+        """
+        SELECT id, product_title, price, category, image_url
+        FROM products
+        WHERE owner_user_id = ?
+        ORDER BY created_at DESC
+        LIMIT 6
+        """,
+        (seller_id,),
+    ).fetchall()
+    conn.close()
+
+    return render_template(
+        "seller-details.html",
+        current_user_id=current_user_id,
+        seller=seller,
+        listing_count=listing_count,
+        recent_products=recent_products,
+    )
 
 
 @app.route("/screen1")
@@ -450,447 +889,7 @@ def screen1():
     return render_template("screen1.html")
 
 
-# ========================================
-# API ENDPOINTS - USER PROFILE
-# ========================================
-@app.route("/api/profile/<int:user_id>", methods=["GET"])
-def get_profile(user_id):
-    try:
-        available_columns = ensure_profile_columns()
-        select_columns = [col for col in [
-            "id", "username", "email", "first_name", "last_name", "phone",
-            "bio", "address", "city", "zip_code", "profile_picture", "created_at"
-        ] if col in available_columns]
-
-        if "id" not in select_columns:
-            return jsonify({"error": "users table is missing id column"}), 500
-
-        query = f"SELECT {', '.join(select_columns)} FROM users WHERE id = ?"
-        conn = get_db_connection()
-        user = conn.execute(query, (user_id,)).fetchone()
-        conn.close()
-
-        if user is None:
-            return jsonify({"error": "User not found"}), 404
-
-        username_value = user["username"] if "username" in user.keys() else ""
-        email_value = user["email"] if "email" in user.keys() else ""
-        first_name_value = user["first_name"] if "first_name" in user.keys() else ""
-        last_name_value = user["last_name"] if "last_name" in user.keys() else ""
-
-        # Provide sensible fallback values when optional columns are absent.
-        if not first_name_value and username_value:
-            first_name_value = username_value
-        if not username_value and email_value:
-            username_value = email_value.split("@")[0]
-
-        raw_profile_picture = user["profile_picture"] if "profile_picture" in user.keys() else None
-        profile_picture_url = normalize_profile_picture_url(raw_profile_picture)
-
-        return jsonify({
-            "id": user["id"],
-            "username": username_value,
-            "email": email_value,
-            "first_name": first_name_value,
-            "last_name": last_name_value,
-            "phone": user["phone"] if "phone" in user.keys() else "",
-            "bio": user["bio"] if "bio" in user.keys() else "",
-            "address": user["address"] if "address" in user.keys() else "",
-            "city": user["city"] if "city" in user.keys() else "",
-            "zip_code": user["zip_code"] if "zip_code" in user.keys() else "",
-            "profile_picture": profile_picture_url,
-            "created_at": user["created_at"] if "created_at" in user.keys() else datetime.now().isoformat()
-        }), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/profile/<int:user_id>", methods=["PUT"])
-def update_profile(user_id):
-    try:
-        data = request.get_json() or {}
-        available_columns = ensure_profile_columns()
-
-        field_value_pairs = []
-        updatable_fields = ["first_name", "last_name", "email", "phone", "bio", "address", "city", "zip_code"]
-        for field in updatable_fields:
-            if field in available_columns:
-                field_value_pairs.append((field, data.get(field)))
-
-        if "updated_at" in available_columns:
-            field_value_pairs.append(("updated_at", datetime.now()))
-
-        if not field_value_pairs:
-            return jsonify({"message": "Profile data cannot be updated with current database schema"}), 200
-
-        set_clause = ", ".join([f"{field} = ?" for field, _ in field_value_pairs])
-        values = [value for _, value in field_value_pairs]
-        values.append(user_id)
-
-        conn = get_db_connection()
-        conn.execute(f"UPDATE users SET {set_clause} WHERE id = ?", values)
-        conn.commit()
-        conn.close()
-
-        return jsonify({"message": "Profile updated successfully"}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/profile/<int:user_id>/picture", methods=["POST"])
-def upload_profile_picture(user_id):
-    try:
-        ensure_profile_columns()
-
-        if 'file' not in request.files:
-            return jsonify({"error": "No file provided"}), 400
-
-        file = request.files['file']
-        if file.filename == '':
-            return jsonify({"error": "No file selected"}), 400
-
-        if not allowed_file(file.filename):
-            return jsonify({"error": "Invalid file type. Allowed: jpg, jpeg, png, gif, webp"}), 400
-
-        if len(file.read()) > MAX_FILE_SIZE:
-            return jsonify({"error": "File size exceeds 5MB limit"}), 400
-        
-        file.seek(0)  # Reset file pointer
-
-        # Secure the filename
-        filename = secure_filename(f"user_{user_id}_{datetime.now().timestamp()}.{file.filename.rsplit('.', 1)[1].lower()}")
-        file_path = PROFILE_PICS_DIR / filename
-        file.save(file_path)
-
-        # Update database with picture path
-        picture_url = f"/assets/profile_pictures/{filename}"
-        conn = get_db_connection()
-        cursor = conn.execute(
-            "UPDATE users SET profile_picture = ?, updated_at = ? WHERE id = ?",
-            (picture_url, datetime.now(), user_id)
-        )
-        conn.commit()
-        conn.close()
-
-        if cursor.rowcount == 0:
-            try:
-                if file_path.exists():
-                    file_path.unlink()
-            except Exception:
-                pass
-            return jsonify({"error": "User not found"}), 404
-
-        return jsonify({"message": "Profile picture uploaded successfully", "picture_url": picture_url}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/profile/<int:user_id>/picture", methods=["DELETE"])
-def delete_profile_picture(user_id):
-    try:
-        ensure_profile_columns()
-
-        conn = get_db_connection()
-        user = conn.execute("SELECT profile_picture FROM users WHERE id = ?", (user_id,)).fetchone()
-        
-        if user and user["profile_picture"]:
-            # Extract filename from URL
-            filename = user["profile_picture"].split('/')[-1]
-            file_path = PROFILE_PICS_DIR / filename
-            
-            # Delete file if exists
-            if file_path.exists():
-                file_path.unlink()
-
-            # Update database
-            conn.execute(
-                "UPDATE users SET profile_picture = NULL, updated_at = ? WHERE id = ?",
-                (datetime.now(), user_id)
-            )
-
-        conn.commit()
-        conn.close()
-
-        return jsonify({"message": "Profile picture deleted successfully"}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-# API ENDPOINTS - WISHLIST
-# ========================================
-@app.route("/api/wishlist/<int:user_id>", methods=["GET"])
-def get_wishlist(user_id):
-    try:
-        ensure_wishlist_table()
-
-        current_user_id = session.get("user_id")
-        if not current_user_id:
-            return jsonify({"error": "Login required"}), 401
-        if int(current_user_id) != int(user_id):
-            return jsonify({"error": "Unauthorized"}), 403
-
-        conn = get_db_connection()
-        items = conn.execute(
-            """SELECT id, product_id, product_name, product_price, product_image, added_at 
-               FROM wishlist 
-               WHERE user_id = ? 
-               ORDER BY added_at DESC""",
-            (user_id,)
-        ).fetchall()
-        conn.close()
-
-        wishlist = [
-            {
-                "id": item["id"],
-                "product_id": item["product_id"],
-                "product_name": item["product_name"],
-                "product_price": item["product_price"],
-                "product_image": item["product_image"],
-                "added_at": item["added_at"]
-            }
-            for item in items
-        ]
-
-        return jsonify(wishlist), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/wishlist", methods=["POST"])
-def add_to_wishlist():
-    try:
-        ensure_wishlist_table()
-
-        current_user_id = session.get("user_id")
-        if not current_user_id:
-            return jsonify({"error": "Login required"}), 401
-
-        data = request.get_json() or {}
-        product_id = data.get("product_id")
-        product_name = data.get("product_name")
-
-        if product_id in (None, "") or not product_name:
-            return jsonify({"error": "product_id and product_name are required"}), 400
-
-        conn = get_db_connection()
-
-        existing = conn.execute(
-            "SELECT id FROM wishlist WHERE user_id = ? AND product_id = ?",
-            (current_user_id, str(product_id))
-        ).fetchone()
-
-        if existing:
-            conn.close()
-            return jsonify({"message": "Item already in wishlist"}), 200
-
-        conn.execute(
-            """INSERT INTO wishlist (user_id, product_id, product_name, product_price, product_image)
-               VALUES (?, ?, ?, ?, ?)""",
-            (
-                current_user_id,
-                str(product_id),
-                product_name,
-                data.get("product_price"),
-                data.get("product_image")
-            )
-        )
-        conn.commit()
-        conn.close()
-
-        return jsonify({"message": "Item added to wishlist"}), 201
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/wishlist/<int:item_id>", methods=["DELETE"])
-def remove_from_wishlist(item_id):
-    try:
-        ensure_wishlist_table()
-
-        current_user_id = session.get("user_id")
-        if not current_user_id:
-            return jsonify({"error": "Login required"}), 401
-
-        conn = get_db_connection()
-        cursor = conn.execute("DELETE FROM wishlist WHERE id = ? AND user_id = ?", (item_id, current_user_id))
-        conn.commit()
-        conn.close()
-
-        if cursor.rowcount == 0:
-            return jsonify({"error": "Wishlist item not found"}), 404
-
-        return jsonify({"message": "Item removed from wishlist"}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/wishlist/check/<int:user_id>/<product_id>", methods=["GET"])
-def check_wishlist(user_id, product_id):
-    try:
-        ensure_wishlist_table()
-
-        conn = get_db_connection()
-        item = conn.execute(
-            "SELECT id FROM wishlist WHERE user_id = ? AND product_id = ?",
-            (user_id, product_id)
-        ).fetchone()
-        conn.close()
-
-        return jsonify({"in_wishlist": item is not None}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-# ========================================
-# API ENDPOINTS - ADMIN DASHBOARD
-# ========================================
-@app.route("/api/admin/users", methods=["GET"])
-def admin_get_users():
-    try:
-        if not session.get("user_id"):
-            return jsonify({"error": "Login required"}), 401
-        if not is_admin_session():
-            return jsonify({"error": "Admin access required"}), 403
-
-        available_columns = get_users_table_columns()
-        select_columns = [col for col in [
-            "id", "username", "email", "first_name", "last_name", "phone", "city", "created_at"
-        ] if col in available_columns]
-
-        if "id" not in select_columns:
-            return jsonify({"error": "users table is missing id column"}), 500
-
-        query = f"SELECT {', '.join(select_columns)} FROM users ORDER BY id DESC"
-        conn = get_db_connection()
-        rows = conn.execute(query).fetchall()
-        conn.close()
-
-        users = []
-        for row in rows:
-            username = row["username"] if "username" in row.keys() else ""
-            email = row["email"] if "email" in row.keys() else ""
-            users.append({
-                "id": row["id"],
-                "username": username,
-                "email": email,
-                "first_name": row["first_name"] if "first_name" in row.keys() else "",
-                "last_name": row["last_name"] if "last_name" in row.keys() else "",
-                "phone": row["phone"] if "phone" in row.keys() else "",
-                "city": row["city"] if "city" in row.keys() else "",
-                "created_at": row["created_at"] if "created_at" in row.keys() else "",
-            })
-
-        return jsonify(users), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/admin/users/<int:user_id>", methods=["DELETE"])
-def admin_delete_user(user_id):
-    try:
-        if not session.get("user_id"):
-            return jsonify({"error": "Login required"}), 401
-        if not is_admin_session():
-            return jsonify({"error": "Admin access required"}), 403
-
-        current_user_id = int(session.get("user_id") or 0)
-        if user_id == current_user_id and current_user_id != 0:
-            return jsonify({"error": "You cannot delete your own account"}), 400
-
-        conn = get_db_connection()
-        cursor = conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
-        conn.commit()
-        conn.close()
-
-        if cursor.rowcount == 0:
-            return jsonify({"error": "User not found"}), 404
-
-        return jsonify({"message": "User deleted successfully"}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/admin/complaints", methods=["GET"])
-def admin_get_complaints():
-    try:
-        if not session.get("user_id"):
-            return jsonify({"error": "Login required"}), 401
-        if not is_admin_session():
-            return jsonify({"error": "Admin access required"}), 403
-
-        ensure_complaints_table()
-
-        conn = get_db_connection()
-        rows = conn.execute(
-            """
-            SELECT
-                c.id,
-                c.complaint_code,
-                c.user_id,
-                c.complaint_type,
-                c.title,
-                c.complaint_text,
-                c.priority,
-                c.status,
-                c.created_at,
-                u.username,
-                u.email,
-                u.first_name,
-                u.last_name
-            FROM complaints c
-            LEFT JOIN users u ON u.id = c.user_id
-            ORDER BY c.created_at DESC, c.id DESC
-            """
-        ).fetchall()
-        conn.close()
-
-        complaints = []
-        for row in rows:
-            first_name = (row["first_name"] or "").strip() if "first_name" in row.keys() else ""
-            last_name = (row["last_name"] or "").strip() if "last_name" in row.keys() else ""
-            full_name = f"{first_name} {last_name}".strip()
-            display_user = full_name or (row["username"] or "") or (row["email"] or "User")
-
-            complaints.append({
-                "id": row["id"],
-                "complaint_code": row["complaint_code"] or f"CMP-{1000 + int(row['id'])}",
-                "user_id": row["user_id"],
-                "user": display_user,
-                "complaint_type": row["complaint_type"] or "other",
-                "title": row["title"] or "",
-                "complaint_text": row["complaint_text"] or "",
-                "priority": row["priority"] or "medium",
-                "status": row["status"] or "open",
-                "created_at": row["created_at"] or "",
-            })
-
-        return jsonify(complaints), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/admin/complaints/<int:complaint_id>/resolve", methods=["POST"])
-def admin_resolve_complaint(complaint_id):
-    try:
-        if not session.get("user_id"):
-            return jsonify({"error": "Login required"}), 401
-        if not is_admin_session():
-            return jsonify({"error": "Admin access required"}), 403
-
-        ensure_complaints_table()
-
-        conn = get_db_connection()
-        cursor = conn.execute(
-            "UPDATE complaints SET status = 'resolved', resolved_at = ? WHERE id = ?",
-            (datetime.now(), complaint_id),
-        )
-        conn.commit()
-        conn.close()
-
-        if cursor.rowcount == 0:
-            return jsonify({"error": "Complaint not found"}), 404
-
-        return jsonify({"message": "Complaint resolved"}), 200
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+# Legacy API endpoints removed.
 
 
 @app.route("/assets/<path:filename>")

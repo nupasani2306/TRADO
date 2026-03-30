@@ -884,85 +884,9 @@
     </div>
 
     <!-- JAVASCRIPT -->
-    <script>
-        const form = document.getElementById('signupForm');
-        const backendError = document.getElementById('backendError');
+    
 
-        if (backendError) {
-            form.addEventListener('input', function() {
-                backendError.style.display = 'none';
-            });
-        }
-
-        // Password toggle functionality
-        const passwordToggle = document.getElementById('password-toggle');
-        const passwordInput = document.getElementById('password');
-        const confirmPasswordToggle = document.getElementById('confirm-password-toggle');
-        const confirmPasswordInput = document.getElementById('confirmPassword');
-
-        passwordToggle.addEventListener('click', function() {
-            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-            passwordInput.setAttribute('type', type);
-            
-            const eyeIcon = this.querySelector('.eye-icon');
-            if (type === 'text') {
-                eyeIcon.innerHTML = '<path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path><path d="M14.12 14.12a3 3 0 01-4.24-4.24"></path>';
-            } else {
-                eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
-            }
-        });
-
-        confirmPasswordToggle.addEventListener('click', function() {
-            const type = confirmPasswordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-            confirmPasswordInput.setAttribute('type', type);
-            
-            const eyeIcon = this.querySelector('.eye-icon');
-            if (type === 'text') {
-                eyeIcon.innerHTML = '<path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path><path d="M14.12 14.12a3 3 0 01-4.24-4.24"></path>';
-            } else {
-                eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
-            }
-        });
-
-        function logout() {
-            if (confirm('Are you sure you want to logout?')) {
-                window.location.href = '{{ url_for("logout") }}';
-            }
-        }
-    </script>
-
-    <script>
-        const CURRENT_USER_ID_NAV = Number('{{ current_user_id|default(0) }}');
-
-        function updateNavProfileAvatar() {
-            if (!CURRENT_USER_ID_NAV) return;
-
-            const avatarEl = document.getElementById('navProfileAvatar');
-            if (!avatarEl) return;
-
-            fetch(`/api/profile/${CURRENT_USER_ID_NAV}`)
-                .then(res => res.json())
-                .then(userData => {
-                    if (userData.error || !userData) return;
-
-                    const imageUrl = userData.profile_picture;
-                    const firstName = userData.first_name || '';
-                    const lastName = userData.last_name || '';
-
-                    if (imageUrl) {
-                        const cacheBustedUrl = imageUrl.includes('?')
-                            ? `${imageUrl}&t=${Date.now()}`
-                            : `${imageUrl}?t=${Date.now()}`;
-                        avatarEl.innerHTML = `<img src="${cacheBustedUrl}" alt="Profile">`;
-                    } else {
-                        const initials = `${(firstName[0] || '').toUpperCase()}${(lastName[0] || '').toUpperCase()}` || 'U';
-                        avatarEl.textContent = initials;
-                    }
-                })
-                .catch(err => console.error('Error loading nav avatar:', err));
-        }
-
-        document.addEventListener('DOMContentLoaded', updateNavProfileAvatar);
-    </script>
+    
 </body>
 </html>
+

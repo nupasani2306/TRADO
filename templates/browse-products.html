@@ -264,6 +264,16 @@
             gap: 0.4rem;
         }
 
+        .seller-link {
+            color: var(--color-green-dark);
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+        .seller-link:hover {
+            color: #135a38;
+        }
+
         .product-actions {
             display: flex;
             gap: 0.75rem;
@@ -301,22 +311,6 @@
 
         .btn-wishlist:hover {
             background: #e5e7eb;
-        }
-
-        .btn-delete {
-            padding: 0.6rem 0.8rem;
-            background: #fee2e2;
-            color: #dc2626;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 1rem;
-            transition: all 0.3s ease;
-        }
-
-        .btn-delete:hover {
-            background: #fecaca;
-            transform: scale(1.1);
         }
 
         /* Empty State */
@@ -625,594 +619,105 @@
     <!-- MAIN CONTENT -->
     <div class="browse-container">
         <div class="browse-header">
-            <!-- Removed Browse Products header and description as requested -->
+            {% if browse_message %}
+                <div class="empty-state" style="padding: 1rem; margin: 0 0 1rem 0;">
+                    <p style="margin: 0; color: var(--color-green-dark); font-weight: 600;">{{ browse_message }}</p>
+                </div>
+            {% endif %}
         </div>
 
         <div class="browse-main-wrapper">
             <!-- CONTROLS SIDEBAR -->
             <div class="browse-controls">
-                <div class="browse-filter">
-                    <select id="categoryFilter" onchange="filterProducts()">
-                        <option value="">All Categories</option>
-                        <option value="Electronics">Electronics</option>
-                        <option value="Clothing">Clothing & Accessories</option>
-                        <option value="Furniture">Furniture</option>
-                        <option value="Books">Books & Media</option>
-                        <option value="Sports">Sports & Outdoors</option>
-                        <option value="Home">Home & Garden</option>
-                        <option value="Toys">Toys & Games</option>
-                        <option value="Other">Other</option>
+                <form class="browse-filter" method="get" action="{{ url_for('browse_products') }}">
+                    <select name="category">
+                        <option value="" {% if not selected_category %}selected{% endif %}>All Categories</option>
+                        <option value="Electronics" {% if selected_category == 'Electronics' %}selected{% endif %}>Electronics</option>
+                        <option value="Clothing" {% if selected_category == 'Clothing' %}selected{% endif %}>Clothing & Accessories</option>
+                        <option value="Furniture" {% if selected_category == 'Furniture' %}selected{% endif %}>Furniture</option>
+                        <option value="Books" {% if selected_category == 'Books' %}selected{% endif %}>Books & Media</option>
+                        <option value="Sports" {% if selected_category == 'Sports' %}selected{% endif %}>Sports & Outdoors</option>
+                        <option value="Home" {% if selected_category == 'Home' %}selected{% endif %}>Home & Garden</option>
+                        <option value="Toys" {% if selected_category == 'Toys' %}selected{% endif %}>Toys & Games</option>
+                        <option value="Other" {% if selected_category == 'Other' %}selected{% endif %}>Other</option>
                     </select>
-
-                    <select id="sortFilter" onchange="sortProducts()">
-                        <option value="">Sort By</option>
-                        <option value="price-low">Price: Low to High</option>
-                        <option value="price-high">Price: High to Low</option>
-                        <option value="newest">Newest First</option>
-                        <option value="title">Title A-Z</option>
+                    <select name="sort">
+                        <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest First</option>
+                        <option value="price-low" {% if selected_sort == 'price-low' %}selected{% endif %}>Price: Low to High</option>
+                        <option value="price-high" {% if selected_sort == 'price-high' %}selected{% endif %}>Price: High to Low</option>
+                        <option value="title" {% if selected_sort == 'title' %}selected{% endif %}>Title A-Z</option>
                     </select>
-                </div>
+                    <button type="submit" class="btn-add-item" style="width: 100%;">Apply</button>
+                </form>
 
                 <a href="{{ url_for('add_item') }}" class="btn-add-item">+ Add Item</a>
             </div>
 
             <!-- CONTENT -->
             <div class="browse-content">
-                <!-- PRODUCTS GRID -->
-                <div class="products-grid" id="productsGrid">
-                    <!-- Products will be loaded here by JavaScript -->
+                {% if products and products|length > 0 %}
+                <div class="products-grid">
+                    {% for product in products %}
+                    <article class="product-card">
+                        <div class="product-image-container">
+                            {% if product['image_url'] %}
+                                <img src="{{ product['image_url'] }}" alt="{{ product['product_title'] }}" class="product-image">
+                            {% else %}
+                                <div class="product-image" style="display: flex; align-items: center; justify-content: center; background: #d1fae5; color: #065f46; font-weight: 700;">No Image</div>
+                            {% endif %}
+                            <span class="product-condition-badge">{{ product['item_condition'] or 'N/A' }}</span>
+                        </div>
+                        <div class="product-card-content">
+                            <span class="product-category">{{ product['category'] or 'Other' }}</span>
+                            <h3 class="product-title">{{ product['product_title'] }}</h3>
+                            <div class="product-price">Rs. {{ '%.2f'|format(product['price'] or 0) }}</div>
+                            <p class="product-description">{{ (product['description'] or 'No description provided.')[:120] }}</p>
+                            <div class="product-location">Location: {{ product['location'] or 'Unknown' }}</div>
+                            <div class="product-location">
+                                Seller:
+                                {% if product['owner_user_id'] and product['owner_user_id'] > 0 %}
+                                    <a href="/seller/{{ product['owner_user_id'] }}" class="seller-link">{{ product['owner_username'] or 'Seller' }}</a>
+                                {% else %}
+                                    <span>{{ product['owner_username'] or 'Seller' }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="product-actions">
+                                {% if current_user_id %}
+                                    {% if product['owner_user_id'] != current_user_id %}
+                                    <form method="post" action="{{ url_for('wishlist_add_form') }}" style="flex: 1;">
+                                        <input type="hidden" name="product_id" value="{{ product['id'] }}">
+                                        <button class="btn-contact" type="submit" style="width: 100%;">
+                                            {% if product['id']|string in wishlist_product_ids %}In Wishlist{% else %}Add to Wishlist{% endif %}
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <a href="{{ url_for('profile') }}" class="btn-contact" style="text-align: center; text-decoration: none;">Manage in Profile</a>
+                                    {% endif %}
+                                {% else %}
+                                <a href="{{ url_for('login') }}" class="btn-contact" style="text-align: center; text-decoration: none;">Login to Save</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                    {% endfor %}
                 </div>
-
-                <!-- EMPTY STATE -->
-                <div class="empty-state" id="emptyState" style="display: none;">
+                {% else %}
+                <div class="empty-state" style="display: block;">
                     <h2>No products found</h2>
                     <p>Be the first to list an item or adjust your filters to see more products.</p>
                     <a href="{{ url_for('add_item') }}" class="btn-start-selling">Start Selling</a>
                 </div>
+                {% endif %}
             </div>
         </div>
 
-    <!-- PRODUCT DETAILS MODAL -->
-    <div class="modal" id="productModal">
-        <div class="modal-content" id="modalContent">
-            <!-- Modal content will be dynamically generated -->
-        </div>
     </div>
 
-    <!-- SELLER DETAILS MODAL -->
-    <div class="modal" id="sellerModal">
-        <div class="modal-content" id="sellerModalContent">
-            <!-- Seller details will be dynamically generated -->
-        </div>
-    </div>
 
-    <!-- IMAGE POPUP MODAL -->
-    <div class="modal" id="imageModal">
-        <div class="modal-content image-modal-content">
-            <img id="imageModalPreview" src="" alt="Product image preview">
-        </div>
-    </div>
+    
 
-    <script>
-        const CURRENT_USER_ID = Number('{{ current_user_id|default(0) }}');
-        const CURRENT_USERNAME = '{{ session.get("username", "") }}'.toLowerCase();
-
-        // Store all products and filtered results
-        let allProducts = [];
-        let filteredProducts = [];
-
-        function canDeleteProduct(product) {
-            if (!CURRENT_USER_ID || !product) {
-                return false;
-            }
-
-            if (product.ownerUserId && Number(product.ownerUserId) === CURRENT_USER_ID) {
-                return true;
-            }
-
-            const ownerUsername = (product.ownerUsername || '').toLowerCase();
-            const currentUsername = (CURRENT_USERNAME || '').toLowerCase();
-            return !!ownerUsername && ownerUsername === currentUsername;
-        }
-
-        // Initialize page
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('DOM loaded, initializing...');
-            loadProducts();
-            console.log('All products loaded:', allProducts);
-            console.log('Number of products:', allProducts.length);
-            displayProducts(allProducts);
-            console.log('Display complete');
-        });
-
-        // Load products from localStorage
-        function loadProducts() {
-            const stored = localStorage.getItem('tradoProducts');
-            if (stored) {
-                try {
-                    allProducts = JSON.parse(stored);
-                    console.log('Loaded from localStorage:', allProducts);
-                } catch (e) {
-                    console.error('Error parsing stored products:', e);
-                    allProducts = createDefaultProducts();
-                }
-            } else {
-                console.log('No products in localStorage, creating defaults...');
-                allProducts = createDefaultProducts();
-                localStorage.setItem('tradoProducts', JSON.stringify(allProducts));
-            }
-            // Sort by date added (newest first)
-            allProducts.sort((a, b) => new Date(b.dateAdded) - new Date(a.dateAdded));
-            filteredProducts = [...allProducts];
-        }
-
-        // Create default products
-        function createDefaultProducts() {
-            // Sample hardcoded products for demo
-            const now = new Date();
-            return [
-                {
-                    id: 1,
-                    productTitle: 'Vintage Leather Jacket',
-                    price: 1499,
-                    description: 'A stylish vintage leather jacket in good condition. Classic fit and warm lining.',
-                    images: ['{{ url_for("static_assets", filename="lj.jpg") }}'],
-                    dateAdded: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-                    category: 'Clothing',
-                    condition: 'Good',
-                    location: 'Mumbai',
-                    sellerName: 'Admin',
-                    contactPhone: '+919876500001',
-                    sellerEmail: 'admin@trado.local',
-                    sellerCity: 'Mumbai',
-                    sellerBio: 'Official TRADO admin listing.',
-                    ownerUsername: 'admin'
-                },
-                {
-                    id: 2,
-                    productTitle: 'Samsung Galaxy S10',
-                    price: 18500,
-                    description: 'Unlocked Samsung Galaxy S10. Minor scratches on the back but fully functional.',
-                    images: ['{{ url_for("static_assets", filename="s10.jpg") }}'],
-                    dateAdded: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-                    category: 'Electronics',
-                    condition: 'Fair',
-                    location: 'Bengaluru',
-                    sellerName: 'Admin',
-                    contactPhone: '+919876500002',
-                    sellerEmail: 'admin@trado.local',
-                    sellerCity: 'Bengaluru',
-                    sellerBio: 'Official TRADO admin listing.',
-                    ownerUsername: 'admin'
-                },
-                {
-                    id: 3,
-                    productTitle: 'Ikea Coffee Table',
-                    price: 3100,
-                    description: 'Simple and sturdy coffee table from Ikea. A few scuffs but structurally fine.',
-                    images: ['{{ url_for("static_assets", filename="ct.jpg") }}'],
-                    dateAdded: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-                    category: 'Furniture',
-                    condition: 'Good',
-                    location: 'Chennai',
-                    sellerName: 'Admin',
-                    contactPhone: '+919876500003',
-                    sellerEmail: 'admin@trado.local',
-                    sellerCity: 'Chennai',
-                    sellerBio: 'Official TRADO admin listing.',
-                    ownerUsername: 'admin'
-                }
-            ];
-        }
-
-        // Display products in grid
-        function displayProducts(products) {
-            console.log('displayProducts called with:', products.length, 'products');
-            const grid = document.getElementById('productsGrid');
-            const emptyState = document.getElementById('emptyState');
-
-            if (!grid) {
-                console.error('productsGrid element not found!');
-                return;
-            }
-
-            if (products.length === 0) {
-                console.log('No products to display, showing empty state');
-                grid.style.display = 'none';
-                emptyState.style.display = 'block';
-                return;
-            }
-
-            grid.style.display = 'grid';
-            emptyState.style.display = 'none';
-            grid.innerHTML = '';
-
-            products.forEach((product, index) => {
-                console.log('Creating card for product:', index, product.productTitle);
-                try {
-                    const card = createProductCard(product);
-                    grid.appendChild(card);
-                } catch (e) {
-                    console.error('Error creating card for product:', product, e);
-                }
-            });
-            console.log('All cards added to grid');
-        }
-
-        // Create product card element
-        function createProductCard(product) {
-            const card = document.createElement('div');
-            card.className = 'product-card';
-            const canDelete = canDeleteProduct(product);
-            const fallbackImage = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCBmaWxsPSIjNGZiNTg4IiB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjI0IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iIGZvbnQtd2VpZ2h0PSJib2xkIj5Qcm9kdWN0PC90ZXh0Pjwvc3ZnPg==';
-            const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : [fallbackImage];
-            const hasMultipleImages = images.length > 1;
-            const startingIndex = 0;
-            const imageUrl = images[startingIndex];
-            
-            card.innerHTML = `
-                <div class="product-image-container">
-                    <img id="product-image-${product.id}" data-current-index="${startingIndex}" src="${imageUrl}" alt="${product.productTitle}" class="product-image" onclick="openImageModal(${product.id})" onerror="this.src='${fallbackImage}'">
-                    ${hasMultipleImages ? `<button type="button" class="carousel-control prev" onclick="changeCardImage(event, ${product.id}, -1)">‹</button>` : ''}
-                    ${hasMultipleImages ? `<button type="button" class="carousel-control next" onclick="changeCardImage(event, ${product.id}, 1)">›</button>` : ''}
-                    ${hasMultipleImages ? `<span class="carousel-indicator" id="carousel-indicator-${product.id}">${startingIndex + 1}/${images.length}</span>` : ''}
-                    <span class="product-condition-badge">${product.condition || 'N/A'}</span>
-                </div>
-                <div class="product-card-content">
-                    <span class="product-category">${product.category || 'Other'}</span>
-                    <h3 class="product-title">${product.productTitle || 'Untitled'}</h3>
-                    <div class="product-price">₹${parseFloat(product.price || 0).toFixed(2)}</div>
-                    <p class="product-description">${(product.description || '').substring(0, 80)}...</p>
-                    <div class="product-location">📍 ${product.location || 'Unknown'}</div>
-                    <div class="product-actions">
-                        <button class="btn-contact" onclick="showProductDetails(${product.id})">View Details</button>
-                        <button class="btn-wishlist" onclick="addToWishlist(${product.id})">♥</button>
-                        ${canDelete ? `<button class="btn-delete" onclick="deleteProductFromBrowse(${product.id})" title="Delete Product">🗑</button>` : ''}
-                    </div>
-                </div>
-            `;
-
-            return card;
-        }
-
-        function changeCardImage(event, productId, direction) {
-            event.stopPropagation();
-            const product = allProducts.find((p) => Number(p.id) === Number(productId));
-            if (!product || !Array.isArray(product.images) || product.images.length <= 1) {
-                return;
-            }
-
-            const imageElement = document.getElementById(`product-image-${productId}`);
-            const indicator = document.getElementById(`carousel-indicator-${productId}`);
-            if (!imageElement) {
-                return;
-            }
-
-            const total = product.images.length;
-            const currentIndex = Number(imageElement.dataset.currentIndex || 0);
-            const nextIndex = (currentIndex + direction + total) % total;
-
-            imageElement.src = product.images[nextIndex];
-            imageElement.dataset.currentIndex = String(nextIndex);
-
-            if (indicator) {
-                indicator.textContent = `${nextIndex + 1}/${total}`;
-            }
-        }
-
-        // Filter products by category
-        function filterProducts() {
-            const category = document.getElementById('categoryFilter').value;
-            filteredProducts = allProducts.filter(product => 
-                category === '' || product.category === category
-            );
-            sortProducts(); // Apply any active sort
-        }
-
-        // Sort products
-        function sortProducts() {
-            const sort = document.getElementById('sortFilter').value;
-
-            switch(sort) {
-                case 'price-low':
-                    filteredProducts.sort((a, b) => a.price - b.price);
-                    break;
-                case 'price-high':
-                    filteredProducts.sort((a, b) => b.price - a.price);
-                    break;
-                case 'newest':
-                    filteredProducts.sort((a, b) => new Date(b.dateAdded) - new Date(a.dateAdded));
-                    break;
-                case 'title':
-                    filteredProducts.sort((a, b) => a.productTitle.localeCompare(b.productTitle));
-                    break;
-                default:
-                    break;
-            }
-
-            displayProducts(filteredProducts);
-        }
-
-        // Show product details in modal
-        function showProductDetails(productId) {
-            const product = allProducts.find(p => p.id === productId);
-            if (!product) return;
-            const canDelete = canDeleteProduct(product);
-
-            const modal = document.getElementById('productModal');
-            const modalContent = document.getElementById('modalContent');
-
-            // Create images gallery
-            const imagesHTML = (product.images || []).map(img => `<img src="${img}" alt="Product" class="modal-image">`).join('');
-
-            // Create modal content
-            modalContent.innerHTML = `
-                <div class="modal-header">
-                    <h2>${product.productTitle}</h2>
-                    <button class="modal-close" onclick="closeProductModal()">×</button>
-                </div>
-
-                <div class="modal-gallery">
-                    ${imagesHTML}
-                </div>
-
-                <div class="modal-details">
-                    <div class="detail-row">
-                        <span class="detail-label">Price:</span>
-                        <span class="detail-value">₹${product.price.toFixed(2)}</span>
-                    </div>
-
-                    <div class="detail-row">
-                        <span class="detail-label">Condition:</span>
-                        <span class="detail-value">${product.condition}</span>
-                    </div>
-
-                    <div class="detail-row">
-                        <span class="detail-label">Category:</span>
-                        <span class="detail-value">${product.category}</span>
-                    </div>
-
-                    <div class="detail-row">
-                        <span class="detail-label">Location:</span>
-                        <span class="detail-value">${product.location}</span>
-                    </div>
-
-                    <div class="detail-row">
-                        <span class="detail-label">Description:</span>
-                        <span class="detail-value">${product.description}</span>
-                    </div>
-
-                    <div class="detail-row">
-                        <span class="detail-label">Posted:</span>
-                        <span class="detail-value">${new Date(product.dateAdded).toLocaleDateString()}</span>
-                    </div>
-
-                    <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
-                        ${canDelete ? `<button onclick="deleteProductFromBrowse(${product.id})" style="flex: 1; padding: 0.75rem; background: #fee2e2; color: #dc2626; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;">
-                            Delete Product
-                        </button>` : ''}
-                        <button onclick="closeProductModal()" style="flex: 1; padding: 0.75rem; background: var(--color-grey-light); color: var(--color-black); border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: all 0.3s ease;">
-                            Close
-                        </button>
-                    </div>
-                </div>
-
-                <div class="modal-contact">
-                    <p style="margin: 0 0 0.5rem 0; font-weight: 600;">Contact Seller</p>
-                    <p style="margin: 0 0 0.4rem 0;">Seller: <button type="button" onclick="showSellerDetails(${product.id})" style="background: none; border: none; color: var(--color-green-dark); font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0;">${product.sellerName || 'Not provided'}</button></p>
-                    <a href="tel:${product.contactPhone || ''}" style="color: var(--color-green-dark); text-decoration: none; font-weight: 600;">📞 ${product.contactPhone || 'Not provided'}</a>
-                </div>
-            `;
-
-            modal.classList.add('show');
-        }
-
-        // Delete product from browse view (confirmation step)
-        function deleteProductFromBrowse(productId) {
-            const product = allProducts.find(p => p.id === productId);
-            if (!canDeleteProduct(product)) {
-                alert('Only the user who uploaded this product can delete it.');
-                return;
-            }
-
-            if (confirm('Are you sure you want to delete this product? This action cannot be undone.')) {
-                deleteProduct(productId);
-                loadProducts();
-                filterProducts(); // Re-apply current filter
-                closeProductModal();
-            }
-        }
-
-        // Remove product and persist change
-        function deleteProduct(productId) {
-            allProducts = allProducts.filter(p => p.id !== productId);
-            localStorage.setItem('tradoProducts', JSON.stringify(allProducts));
-        }
-
-        // Close product modal
-        function closeProductModal() {
-            document.getElementById('productModal').classList.remove('show');
-        }
-
-        function showSellerDetails(productId) {
-            const product = allProducts.find(p => p.id === productId);
-            if (!product) {
-                return;
-            }
-
-            const sellerModal = document.getElementById('sellerModal');
-            const sellerModalContent = document.getElementById('sellerModalContent');
-
-            sellerModalContent.innerHTML = `
-                <div class="modal-header">
-                    <h2>Seller Details</h2>
-                    <button class="modal-close" onclick="closeSellerModal()">×</button>
-                </div>
-
-                <div class="modal-details">
-                    <div class="detail-row">
-                        <span class="detail-label">Name:</span>
-                        <span class="detail-value">${product.sellerName || 'Not provided'}</span>
-                    </div>
-                    <div class="detail-row">
-                        <span class="detail-label">Phone:</span>
-                        <span class="detail-value">${product.contactPhone || 'Not provided'}</span>
-                    </div>
-                    <div class="detail-row">
-                        <span class="detail-label">Email:</span>
-                        <span class="detail-value">${product.sellerEmail || 'Not provided'}</span>
-                    </div>
-                    <div class="detail-row">
-                        <span class="detail-label">City:</span>
-                        <span class="detail-value">${product.sellerCity || 'Not provided'}</span>
-                    </div>
-                    <div class="detail-row">
-                        <span class="detail-label">Bio:</span>
-                        <span class="detail-value">${product.sellerBio || 'Not provided'}</span>
-                    </div>
-                </div>
-            `;
-
-            sellerModal.classList.add('show');
-        }
-
-        function closeSellerModal() {
-            document.getElementById('sellerModal').classList.remove('show');
-        }
-
-        function openImageModal(productId) {
-            const product = allProducts.find(p => p.id === productId);
-            if (!product) {
-                return;
-            }
-
-            const imageElement = document.getElementById(`product-image-${productId}`);
-            const currentIndex = Number(imageElement?.dataset.currentIndex || 0);
-            const imageUrl = (product.images && product.images.length > 0)
-                ? product.images[currentIndex] || product.images[0]
-                : '';
-            if (!imageUrl) {
-                return;
-            }
-
-            const imagePreview = document.getElementById('imageModalPreview');
-            imagePreview.src = imageUrl;
-            imagePreview.alt = product.productTitle || 'Product image preview';
-            document.getElementById('imageModal').classList.add('show');
-        }
-
-        function closeImageModal() {
-            document.getElementById('imageModal').classList.remove('show');
-        }
-
-        // Close modal when clicking outside
-        document.getElementById('productModal').addEventListener('click', function(e) {
-            if (e.target === this) {
-                this.classList.remove('show');
-            }
-        });
-
-        document.getElementById('sellerModal').addEventListener('click', function(e) {
-            if (e.target === this) {
-                this.classList.remove('show');
-            }
-        });
-
-        document.getElementById('imageModal').addEventListener('click', function(e) {
-            if (e.target === this || e.target.id === 'imageModalPreview') {
-                closeImageModal();
-            }
-        });
-
-        // Add to wishlist (persisted)
-        async function addToWishlist(productId) {
-            if (!CURRENT_USER_ID) {
-                alert('Please login to add items to wishlist.');
-                window.location.href = '{{ url_for("login") }}';
-                return;
-            }
-
-            const product = allProducts.find(p => p.id === productId);
-            if (!product) {
-                alert('Product not found.');
-                return;
-            }
-
-            try {
-                const checkResponse = await fetch(`/api/wishlist/check/${CURRENT_USER_ID}/${product.id}`);
-                const checkResult = await checkResponse.json();
-
-                if (checkResult.in_wishlist) {
-                    alert('This item is already in your wishlist.');
-                    return;
-                }
-
-                const response = await fetch('/api/wishlist', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        product_id: String(product.id),
-                        product_name: product.productTitle || 'Untitled',
-                        product_price: product.price || 0,
-                        product_image: (product.images && product.images.length > 0) ? product.images[0] : null
-                    })
-                });
-
-                const result = await response.json();
-                if (!response.ok || result.error) {
-                    alert(result.error || 'Failed to add item to wishlist.');
-                    return;
-                }
-
-                alert('Added to wishlist!');
-            } catch (error) {
-                console.error('Wishlist error:', error);
-                alert('Failed to add item to wishlist.');
-            }
-        }
-
-        function logout() {
-            if (confirm('Are you sure you want to logout?')) {
-                window.location.href = '{{ url_for("logout") }}';
-            }
-        }
-    </script>
-
-    <script>
-       const CURRENT_USER_ID_NAV = Number('{{ current_user_id|default(0) }}');
-
-       function updateNavProfileAvatar() {
-           if (!CURRENT_USER_ID_NAV) return;
-
-           const avatarEl = document.getElementById('navProfileAvatar');
-           if (!avatarEl) return;
-
-           fetch(`/api/profile/${CURRENT_USER_ID_NAV}`)
-               .then(res => res.json())
-               .then(userData => {
-                   if (userData.error || !userData) return;
-
-                   const imageUrl = userData.profile_picture;
-                   const firstName = userData.first_name || '';
-                   const lastName = userData.last_name || '';
-
-                   if (imageUrl) {
-                       const cacheBustedUrl = imageUrl.includes('?')
-                           ? `${imageUrl}&t=${Date.now()}`
-                           : `${imageUrl}?t=${Date.now()}`;
-                       avatarEl.innerHTML = `<img src="${cacheBustedUrl}" alt="Profile">`;
-                   } else {
-                       const initials = `${(firstName[0] || '').toUpperCase()}${(lastName[0] || '').toUpperCase()}` || 'U';
-                       avatarEl.textContent = initials;
-                   }
-               })
-               .catch(err => console.error('Error loading nav avatar:', err));
-       }
-
-       document.addEventListener('DOMContentLoaded', updateNavProfileAvatar);
-    </script>
+    
 </body>
 </html>
+
 

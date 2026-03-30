@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seller Details - TRADO</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static_assets', filename='styles.css') }}">
+    <style>
+        .seller-container {
+            max-width: 960px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .seller-card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .seller-header {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .seller-avatar {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #1a7a4a;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.2rem;
+            overflow: hidden;
+        }
+
+        .seller-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .seller-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin: 0;
+            color: #1f2937;
+        }
+
+        .seller-meta {
+            margin: 0.1rem 0;
+            color: #6b7280;
+            font-size: 0.95rem;
+        }
+
+        .recent-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .recent-item {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .recent-image {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            background: #f3f4f6;
+        }
+
+        .recent-body {
+            padding: 0.75rem;
+        }
+
+        .recent-title {
+            font-size: 0.92rem;
+            font-weight: 600;
+            margin: 0 0 0.35rem 0;
+            color: #1f2937;
+        }
+
+        .recent-price {
+            color: #1a7a4a;
+            font-weight: 700;
+            font-size: 0.92rem;
+            margin: 0;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 1rem;
+            color: #1a7a4a;
+            font-weight: 600;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('browse_products') }}">BROWSE</a></li>
+                <li><a href="{{ url_for('add_item') }}">SELL</a></li>
+            </ul>
+            <div class="nav-buttons">
+                {% if current_user_id %}
+                    <a href="{{ url_for('profile') }}" class="nav-profile-avatar" title="Go to profile">U</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn-login">Login</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="seller-container">
+        <a class="back-link" href="{{ url_for('browse_products') }}">Back to Browse</a>
+
+        <section class="seller-card">
+            <div class="seller-header">
+                <div class="seller-avatar">
+                    {% if seller['profile_picture'] %}
+                        <img src="{{ seller['profile_picture'] }}" alt="Seller profile picture">
+                    {% else %}
+                        {{ ((seller['first_name'] or seller['username'] or 'S')[:1]).upper() }}
+                    {% endif %}
+                </div>
+                <div>
+                    <h1 class="seller-name">{{ ((seller['first_name'] or '') ~ ' ' ~ (seller['last_name'] or '')).strip() or (seller['username'] or 'Seller') }}</h1>
+                    <p class="seller-meta">Username: {{ seller['username'] or 'N/A' }}</p>
+                    <p class="seller-meta">City: {{ seller['city'] or 'Not provided' }}</p>
+                    <p class="seller-meta">Contact: {{ seller['phone'] or 'Not provided' }}</p>
+                    <p class="seller-meta">Listings: {{ listing_count }}</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="seller-card">
+            <h2 style="margin: 0; font-size: 1.1rem; color: #1f2937;">Recent Products</h2>
+            {% if recent_products and recent_products|length > 0 %}
+                <div class="recent-grid">
+                    {% for item in recent_products %}
+                        <article class="recent-item">
+                            {% if item['image_url'] %}
+                                <img class="recent-image" src="{{ item['image_url'] }}" alt="{{ item['product_title'] }}">
+                            {% else %}
+                                <div class="recent-image" style="display:flex;align-items:center;justify-content:center;color:#6b7280;">No Image</div>
+                            {% endif %}
+                            <div class="recent-body">
+                                <p class="recent-title">{{ item['product_title'] }}</p>
+                                <p class="recent-price">Rs. {{ '%.2f'|format(item['price'] or 0) }}</p>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p style="margin-top: 0.75rem; color: #6b7280;">No products listed by this seller.</p>
+            {% endif %}
+        </section>
+    </div>
+</body>
+</html>

@@ -44,6 +44,43 @@ def create_database() -> None:
         """
     )
 
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_user_id INTEGER NOT NULL,
+            owner_username TEXT,
+            product_title TEXT NOT NULL,
+            category TEXT,
+            item_condition TEXT,
+            price REAL NOT NULL,
+            location TEXT,
+            description TEXT,
+            image_url TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (owner_user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
+        """
+    )
+
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS complaints (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            complaint_code TEXT UNIQUE,
+            user_id INTEGER NOT NULL,
+            complaint_type TEXT NOT NULL DEFAULT 'other',
+            title TEXT,
+            complaint_text TEXT NOT NULL,
+            priority TEXT NOT NULL DEFAULT 'medium',
+            status TEXT NOT NULL DEFAULT 'open',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            resolved_at DATETIME,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
+        """
+    )
+
     connection.commit()
     connection.close()
     print(f"Database ready at: {DB_PATH}")

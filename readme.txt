@@ -13,7 +13,7 @@ Current Project Files:
 - admin-dashboard.html: Admin panel/dashboard page.
 - screen1.html: Additional UI screen/page.
 - whishlist.html: Wishlist page.
-- script.js: Main JavaScript logic.
+- Templates render without JavaScript; interactions are handled via Flask routes and server-rendered pages.
 - styles.css: Main stylesheet.
 - TRADO DB: Database-related folder/resources.
 - TRADO DB SQL.txt: SQL notes/schema script.

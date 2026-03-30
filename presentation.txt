@@ -1,0 +1,317 @@
+TRADO PROJECT PRESENTATION (GIST OF FILES + WORKING)
+Date: March 30, 2026
+
+============================================================
+1) PROJECT OVERVIEW
+============================================================
+TRADO is a Flask-based marketplace web app for buying/selling second-hand items.
+It combines:
+- Flask backend (routes + APIs + session auth + SQLite DB)
+- Jinja templates for pages
+- HTML/CSS-based rendering without JavaScript in templates
+- SQLite for users, wishlist, and complaints/admin workflows
+
+Core user flow:
+Home -> Signup/Login -> Browse products / Add item -> Profile -> Wishlist
+Admin flow:
+Admin login -> Admin dashboard -> View users/complaints -> Resolve/delete
+
+============================================================
+2) BACKEND FILES (ROOT)
+============================================================
+
+A) app.py
+Main Flask application and app entry point.
+What it contains:
+- App setup, secret key, path constants, static/profile-picture paths
+- SQLite connection helper
+- DB compatibility helpers (adds missing user profile columns, ensures wishlist/complaints tables)
+- Auth/session helpers (normal user + special hardcoded admin credentials)
+- Page routes:
+  - / (home)
+  - /login (GET/POST)
+  - /signup (GET/POST)
+  - /dashboard
+  - /logout
+  - /browse-products
+  - /add-item
+  - /profile
+  - /admin-dashboard
+  - /screen1
+- API routes:
+  Profile APIs:
+  - GET /api/profile/<user_id>
+  - PUT /api/profile/<user_id>
+  - POST /api/profile/<user_id>/picture
+  - DELETE /api/profile/<user_id>/picture
+
+  Wishlist APIs:
+  - GET /api/wishlist/<user_id>
+  - POST /api/wishlist
+  - DELETE /api/wishlist/<item_id>
+  - GET /api/wishlist/check/<user_id>/<product_id>
+
+  Admin APIs:
+  - GET /api/admin/users
+  - DELETE /api/admin/users/<user_id>
+  - GET /api/admin/complaints
+  - POST /api/admin/complaints/<complaint_id>/resolve
+
+- /assets/<path> static serving route (serves from static first, then root fallback)
+- Runs with debug=True (development mode)
+
+How it works:
+- Uses Flask session to track logged-in user (user_id, username)
+- Uses SQLite for persistent user/wishlist/complaint data
+- Supports legacy schema by adding missing columns/tables at runtime
+- Uses admin username matching for admin-only access checks
+
+Important behavior:
+- Admin shortcut login: username "admin" + password "admin@123"
+- User passwords are stored/checked as plain values in current implementation
+
+
+B) create_db.py
+Database initialization script for SQLite.
+What it does:
+- Creates users table with profile fields
+- Creates wishlist table
+- Saves DB as users.db in project root
+
+How it works:
+- Run directly to bootstrap DB:
+  python create_db.py
+
+
+C) users.db
+SQLite database file used by the Flask app.
+Stores:
+- users
+- wishlist
+- complaints (created by app.py when needed)
+
+
+D) readme.txt
+High-level project context document.
+Describes major pages and purpose of TRADO.
+Contains one outdated mention of a whitelist/whishlist page that is not currently in templates.
+
+
+E) Front-end structure
+Templates are rendered as HTML/CSS pages in JavaScript-free mode.
+Dynamic behaviors previously handled in-browser are now expected to be handled by Flask routes and server-rendered responses.
+
+
+F) styles.css
+Global stylesheet with:
+- reset, typography, color variables
+- navigation styles
+- shared profile/wishlist/form styles
+- responsive breakpoints
+- animations and utility classes
+
+Current usage note:
+- Used directly by pages like add-item, browse-products, admin-dashboard.
+- Some pages still define large inline CSS blocks in-template.
+
+
+G) TRADO DB
+Text document listing planned PostgreSQL table design (field-level outline).
+It is a schema planning note (not executable SQL).
+Covers entities such as users, products, wishlists, conversations, complaints, disputes, refunds, etc.
+
+
+H) TRADO DB SQL.txt
+Detailed PostgreSQL schema script (DDL) with:
+- CREATE TABLE statements for full marketplace model
+- checks, constraints, FK relations, indexes
+- more advanced schema than current SQLite runtime model
+
+How it relates to project:
+- Appears to be target/future production schema (PostgreSQL design)
+- Current running app uses SQLite users.db and only part of this model
+
+
+============================================================
+3) TEMPLATE FILES (templates/)
+============================================================
+
+A) home.html
+Purpose:
+- Main landing page with hero, features, and featured listings.
+Working:
+- If logged in: shows profile avatar and direct Start Buying/Selling links.
+- If not logged in: shows Login/Signup and Start links to login.
+- Featured listings are loaded from localStorage key "tradoProducts".
+- If none exist, creates default sample products and stores them.
+- Fetches /api/profile/<id> to render nav avatar image/initials.
+
+
+B) login.html
+Purpose:
+- User sign-in page.
+Working:
+- Form posts to /login.
+- Backend validates identifier (username/email) and password.
+- Shows backend error_message when login fails.
+- JS handles password visibility toggle and hides backend error while typing.
+- If logged in, nav can show profile avatar (fetched via profile API).
+
+
+C) signup.html
+Purpose:
+- New account registration page.
+Working:
+- Form posts to /signup with fields like name, email, phone, address, city, zip, password.
+- Backend enforces required fields, password match, min length, terms checkbox, unique email.
+- On success, user is created in SQLite and auto-logged in.
+- Front-end includes password toggle and UI interactions.
+- Some UI fields (state/country/userType/birthDate) are present mainly for form UX; backend currently stores selected core fields.
+
+
+D) browse-products.html
+Purpose:
+- Product listing/browsing page.
+Working:
+- Loads products from localStorage "tradoProducts".
+- If empty, seeds default demo products.
+- Supports:
+  - category filter
+  - sorting (price/title/newest)
+  - product detail modal
+  - seller details modal
+  - image modal + per-card image carousel
+  - wishlist add button
+  - product deletion (only by owner user/session logic)
+- Wishlist integration:
+  - checks wishlist status via /api/wishlist/check
+  - adds via POST /api/wishlist
+- Nav avatar updates from /api/profile/<id>
+
+
+E) add-item.html
+Purpose:
+- Product submission page.
+Working:
+- Requires login context (CURRENT_USER_ID from session template value).
+- Pulls seller profile from /api/profile/<id> (name/phone preview).
+- Accepts product details + images (drag/drop or picker).
+- Validates fields and image constraints (type/size/count).
+- Converts images to base64 and saves full product object to localStorage "tradoProducts".
+- Redirects to /browse-products after success.
+
+Important note:
+- Product listings are currently localStorage-based, not DB-backed.
+
+
+F) profile.html
+Purpose:
+- User profile management + wishlist + my listings.
+Working:
+- Fetches user profile from /api/profile/<id> and fills form.
+- Profile form updates via PUT /api/profile/<id>.
+- Profile picture:
+  - preview + upload via POST /api/profile/<id>/picture
+  - remove via DELETE /api/profile/<id>/picture
+- Wishlist tab:
+  - loads via GET /api/wishlist/<id>
+  - removes via DELETE /api/wishlist/<item_id>
+  - details modal cross-references localStorage product data for richer view
+- My Listings tab:
+  - reads localStorage tradoProducts
+  - filters by ownerUserId/ownerUsername
+- Sidebar stats update (wishlist count/listing count)
+
+
+G) admin-dashboard.html
+Purpose:
+- Admin operations center.
+Working:
+- Requires admin session from backend.
+- Loads complaints from GET /api/admin/complaints.
+- Filters complaints by status/search and computes metrics (total/open/in-progress/resolved).
+- Resolves complaint via POST /api/admin/complaints/<id>/resolve.
+- Loads users from GET /api/admin/users.
+- Deletes users via DELETE /api/admin/users/<id>.
+
+
+H) screen1.html
+Purpose:
+- Alternate/simple static landing page variant.
+Working:
+- Mostly standalone static layout with nav + hero/features/footer style blocks.
+- Links into main app routes (home/browse/add-item/login).
+
+
+============================================================
+4) STATIC FOLDER (static/)
+============================================================
+
+Contains shared image assets:
+- ct.jpg, lj.jpg, s10.jpg, signup.png, home2.png, etc.
+
+profile_pictures/:
+- Destination folder for uploaded profile images from profile API.
+- Created automatically by backend if missing.
+
+How static serving works:
+- Templates generally reference assets through url_for('static_assets', filename='...')
+- Backend /assets route serves from static folder.
+
+
+============================================================
+5) WORKING ARCHITECTURE SUMMARY
+============================================================
+
+Current data model split:
+1) SQLite-backed data (server persistent)
+   - users
+   - wishlist
+   - complaints/admin management
+   - profile details and profile picture path
+
+2) localStorage-backed data (browser-side)
+   - product listings shown in browse/home
+   - add-item writes here
+   - profile "my listings" reads here
+
+Implication:
+- Products are not shared globally from DB in current implementation.
+- Product visibility depends on browser storage context.
+
+Authentication/session:
+- Flask sessions store user_id/username.
+- Many templates use current_user_id to change nav/actions.
+
+Admin gate:
+- Admin page/API checks username == "admin" in session context.
+
+
+============================================================
+6) QUICK FILE MAP
+============================================================
+
+Root:
+- app.py -> Flask server, routes, APIs, auth/session, DB compatibility
+- create_db.py -> SQLite bootstrap script
+- users.db -> runtime SQLite data
+- styles.css -> global/shared CSS
+- readme.txt -> project notes
+- TRADO DB -> PostgreSQL table planning notes
+- TRADO DB SQL.txt -> full PostgreSQL schema SQL
+
+Templates:
+- home.html -> landing + featured listings from localStorage
+- login.html -> sign in form
+- signup.html -> registration form
+- browse-products.html -> product browsing/filter/modals/wishlist
+- add-item.html -> product creation to localStorage
+- profile.html -> profile CRUD + picture upload + wishlist + my listings
+- admin-dashboard.html -> admin complaints/users management
+- screen1.html -> simplified alternate landing
+
+Static:
+- image assets + profile_pictures upload folder
+
+
+END OF PRESENTATION
