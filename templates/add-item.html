@@ -373,6 +373,10 @@
             height: 100%;
             object-fit: cover;
         }
+
+        .nav-buttons {
+            margin-left: 0;
+        }
     </style>
 </head>
 <body>
@@ -479,11 +483,11 @@
                     <div class="file-input-wrapper">
                         <label for="fileInput" class="file-input-label" id="fileInputLabel">
                             <div class="upload-text">
-                                <p>📷 Drag and drop images here or click to select</p>
+                                <p>📷 Drag and drop images here or click to add images</p>
                                 <span>Supported formats: JPG, PNG, GIF (Max 5MB per image)</span>
                             </div>
                         </label>
-                        <input type="file" id="fileInput" name="images" multiple accept="image/*" required>
+                        <input type="file" id="fileInput" name="images" multiple accept="image/*">
                     </div>
                     <div class="error-message" id="imageError" style="margin-top: 0.5rem;"></div>
                     <div class="image-preview-grid" id="imagePreviewGrid"></div>
@@ -532,6 +536,7 @@
         const imageError = document.getElementById('imageError');
         const sellerNamePreview = document.getElementById('sellerNamePreview');
         const sellerPhonePreview = document.getElementById('sellerPhonePreview');
+        const MAX_IMAGES = 8;
 
         // Store uploaded files
         let uploadedFiles = [];
@@ -572,7 +577,11 @@
         }
 
         // File input change event
-        fileInput.addEventListener('change', handleFileSelect);
+        fileInput.addEventListener('change', () => {
+            handleFileSelect(Array.from(fileInput.files), true);
+            // Allow selecting the same file again after removals.
+            fileInput.value = '';
+        });
 
         // Drag and drop events
         fileInputLabel.addEventListener('dragover', (e) => {
@@ -587,19 +596,15 @@
         fileInputLabel.addEventListener('drop', (e) => {
             e.preventDefault();
             fileInputLabel.classList.remove('drag-over');
-            const files = e.dataTransfer.files;
-            fileInput.files = files;
-            handleFileSelect();
+            handleFileSelect(Array.from(e.dataTransfer.files), true);
         });
 
         // Handle file selection
-        function handleFileSelect() {
-            const files = Array.from(fileInput.files);
+        function handleFileSelect(files, append = true) {
             imageError.textContent = '';
+            const nextFiles = append ? [...uploadedFiles] : [];
 
-            // Validate files
-            uploadedFiles = [];
-            files.forEach((file, index) => {
+            files.forEach((file) => {
                 if (!file.type.startsWith('image/')) {
                     imageError.textContent = `File "${file.name}" is not an image. Please upload image files only.`;
                     return;
@@ -610,8 +615,23 @@
                     return;
                 }
 
-                uploadedFiles.push(file);
+                const signature = `${file.name}-${file.size}-${file.lastModified}`;
+                const alreadyAdded = nextFiles.some(
+                    (existing) => `${existing.name}-${existing.size}-${existing.lastModified}` === signature
+                );
+                if (alreadyAdded) {
+                    return;
+                }
+
+                if (nextFiles.length >= MAX_IMAGES) {
+                    imageError.textContent = `You can upload up to ${MAX_IMAGES} images only.`;
+                    return;
+                }
+
+                nextFiles.push(file);
             });
+
+            uploadedFiles = nextFiles;
 
             // Display previews
             displayImagePreviews();
@@ -628,7 +648,7 @@
                     previewItem.className = 'image-preview-item';
                     previewItem.innerHTML = `
                         <img src="${e.target.result}" alt="Preview ${index + 1}">
-                        <button type="button" class="image-preview-remove" onclick="removeImage(${index})">Ã—</button>
+                        <button type="button" class="image-preview-remove" onclick="removeImage(${index})">x</button>
                     `;
                     imagePreviewGrid.appendChild(previewItem);
                 };

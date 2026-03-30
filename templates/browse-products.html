@@ -152,6 +152,50 @@
             transform: scale(1.05);
         }
 
+        .carousel-control {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+
+        .carousel-control:hover {
+            background: rgba(0, 0, 0, 0.75);
+        }
+
+        .carousel-control.prev {
+            left: 8px;
+        }
+
+        .carousel-control.next {
+            right: 8px;
+        }
+
+        .carousel-indicator {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.6);
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: 600;
+            z-index: 2;
+        }
+
         .product-condition-badge {
             position: absolute;
             top: 1rem;
@@ -553,6 +597,10 @@
             height: 100%;
             object-fit: cover;
         }
+
+        .nav-buttons {
+            margin-left: 0;
+        }
     </style>
 </head>
 <body>
@@ -796,12 +844,18 @@
             const card = document.createElement('div');
             card.className = 'product-card';
             const canDelete = canDeleteProduct(product);
-            
-            const imageUrl = product.images && product.images.length > 0 ? product.images[0] : 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCBmaWxsPSIjNGZiNTg4IiB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjI0IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iIGZvbnQtd2VpZ2h0PSJib2xkIj5Qcm9kdWN0PC90ZXh0Pjwvc3ZnPg==';
+            const fallbackImage = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCBmaWxsPSIjNGZiNTg4IiB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjI0IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iIGZvbnQtd2VpZ2h0PSJib2xkIj5Qcm9kdWN0PC90ZXh0Pjwvc3ZnPg==';
+            const images = Array.isArray(product.images) && product.images.length > 0 ? product.images : [fallbackImage];
+            const hasMultipleImages = images.length > 1;
+            const startingIndex = 0;
+            const imageUrl = images[startingIndex];
             
             card.innerHTML = `
                 <div class="product-image-container">
-                    <img src="${imageUrl}" alt="${product.productTitle}" class="product-image" onclick="openImageModal(${product.id})" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCBmaWxsPSIjNGZiNTg4IiB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LXNpemU9IjI0IiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZHk9Ii4zZW0iIGZvbnQtd2VpZ2h0PSJib2xkIj5Qcm9kdWN0PC90ZXh0Pjwvc3ZnPg=='">
+                    <img id="product-image-${product.id}" data-current-index="${startingIndex}" src="${imageUrl}" alt="${product.productTitle}" class="product-image" onclick="openImageModal(${product.id})" onerror="this.src='${fallbackImage}'">
+                    ${hasMultipleImages ? `<button type="button" class="carousel-control prev" onclick="changeCardImage(event, ${product.id}, -1)">‹</button>` : ''}
+                    ${hasMultipleImages ? `<button type="button" class="carousel-control next" onclick="changeCardImage(event, ${product.id}, 1)">›</button>` : ''}
+                    ${hasMultipleImages ? `<span class="carousel-indicator" id="carousel-indicator-${product.id}">${startingIndex + 1}/${images.length}</span>` : ''}
                     <span class="product-condition-badge">${product.condition || 'N/A'}</span>
                 </div>
                 <div class="product-card-content">
@@ -819,6 +873,31 @@
             `;
 
             return card;
+        }
+
+        function changeCardImage(event, productId, direction) {
+            event.stopPropagation();
+            const product = allProducts.find((p) => Number(p.id) === Number(productId));
+            if (!product || !Array.isArray(product.images) || product.images.length <= 1) {
+                return;
+            }
+
+            const imageElement = document.getElementById(`product-image-${productId}`);
+            const indicator = document.getElementById(`carousel-indicator-${productId}`);
+            if (!imageElement) {
+                return;
+            }
+
+            const total = product.images.length;
+            const currentIndex = Number(imageElement.dataset.currentIndex || 0);
+            const nextIndex = (currentIndex + direction + total) % total;
+
+            imageElement.src = product.images[nextIndex];
+            imageElement.dataset.currentIndex = String(nextIndex);
+
+            if (indicator) {
+                indicator.textContent = `${nextIndex + 1}/${total}`;
+            }
         }
 
         // Filter products by category
@@ -1007,7 +1086,11 @@
                 return;
             }
 
-            const imageUrl = (product.images && product.images.length > 0) ? product.images[0] : '';
+            const imageElement = document.getElementById(`product-image-${productId}`);
+            const currentIndex = Number(imageElement?.dataset.currentIndex || 0);
+            const imageUrl = (product.images && product.images.length > 0)
+                ? product.images[currentIndex] || product.images[0]
+                : '';
             if (!imageUrl) {
                 return;
             }
