@@ -159,6 +159,29 @@
             border: 1px solid var(--color-green-dark);
         }
 
+        .action-btn.danger {
+            background: #b91c1c;
+        }
+
+        .alert {
+            border-radius: 8px;
+            padding: 0.65rem 0.8rem;
+            margin-bottom: 0.9rem;
+            font-size: 0.9rem;
+        }
+
+        .alert-success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
         .grid-two {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -206,6 +229,13 @@
             <h1>Admin Dashboard</h1>
             <p>Track user complaints, reports, disputes, and moderation actions in one place.</p>
         </div>
+
+        {% if admin_message %}
+        <div class="alert alert-success">{{ admin_message }}</div>
+        {% endif %}
+        {% if admin_error %}
+        <div class="alert alert-error">{{ admin_error }}</div>
+        {% endif %}
 
         <section class="metrics">
             <article class="metric-card">
@@ -328,7 +358,13 @@
                                 <td>{{ user.city or '-' }}</td>
                                 <td>{{ user.created_at or '-' }}</td>
                                 <td>
-                                    <button class="action-btn secondary" type="button" disabled>View</button>
+                                    {% if (user.username or '')|lower != 'admin' %}
+                                    <form method="post" action="{{ url_for('admin_delete_user', user_id=user.id) }}" onsubmit="return confirm('Delete this user and all related data?');">
+                                        <button class="action-btn danger" type="submit">Delete</button>
+                                    </form>
+                                    {% else %}
+                                    <button class="action-btn secondary" type="button" disabled>Protected</button>
+                                    {% endif %}
                                 </td>
                             </tr>
                             {% endfor %}

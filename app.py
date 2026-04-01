@@ -837,6 +837,9 @@ def admin_dashboard():
     if not current_user_id or not is_admin_session():
         return redirect(url_for("login"))
 
+    admin_message = request.args.get("message", "").strip()
+    admin_error = request.args.get("error", "").strip()
+
     ensure_profile_columns()
     ensure_complaints_table()
 
@@ -880,7 +883,47 @@ def admin_dashboard():
         complaints=complaints,
         users=users,
         metrics=metrics,
+        admin_message=admin_message,
+        admin_error=admin_error,
     )
+
+
+@app.route("/admin/users/<int:user_id>/delete", methods=["POST"])
+def admin_delete_user(user_id: int):
+    current_user_id = session.get("user_id")
+    if not current_user_id or not is_admin_session():
+        return redirect(url_for("login"))
+
+    if int(current_user_id) == user_id:
+        return redirect(url_for("admin_dashboard", error="You cannot delete your own admin account."))
+
+    conn = get_db_connection()
+    try:
+        user = conn.execute(
+            "SELECT id, username, email FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+
+        if not user:
+            return redirect(url_for("admin_dashboard", error="User not found."))
+
+        username_value = (user["username"] or "").strip().lower()
+        if username_value == "admin":
+            return redirect(url_for("admin_dashboard", error="The admin user cannot be deleted."))
+
+        # Manually remove dependent data to support databases without foreign key enforcement.
+        conn.execute("DELETE FROM complaints WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM wishlist WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM products WHERE owner_user_id = ?", (user_id,))
+        conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+        conn.commit()
+    except sqlite3.Error:
+        conn.rollback()
+        return redirect(url_for("admin_dashboard", error="Could not delete user due to a database error."))
+    finally:
+        conn.close()
+
+    return redirect(url_for("admin_dashboard", message="User deleted successfully."))
 
 
 @app.route("/profile", methods=["GET", "POST"])
