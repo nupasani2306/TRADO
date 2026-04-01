@@ -243,6 +243,12 @@
             margin-bottom: 0.75rem;
         }
 
+        .auction-meta {
+            font-size: 0.85rem;
+            color: var(--color-neutral-grey);
+            margin-bottom: 0.6rem;
+        }
+
         .product-description {
             font-size: 0.9rem;
             color: var(--color-neutral-grey);
@@ -276,9 +282,47 @@
 
         .product-actions {
             display: flex;
+            flex-direction: column;
             gap: 0.75rem;
             padding-top: 1rem;
             border-top: 1px solid var(--color-grey-light);
+        }
+
+        .bid-form {
+            display: flex;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .bid-input {
+            flex: 1;
+            padding: 0.55rem 0.65rem;
+            border: 2px solid var(--color-grey-light);
+            border-radius: 6px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.88rem;
+        }
+
+        .bid-input:focus {
+            outline: none;
+            border-color: var(--color-green-dark);
+            box-shadow: 0 0 0 3px rgba(26, 122, 74, 0.1);
+        }
+
+        .btn-bid {
+            padding: 0.6rem 0.9rem;
+            background: #0f766e;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.88rem;
+            white-space: nowrap;
+        }
+
+        .btn-bid:hover {
+            background: #0d5f59;
         }
 
         .btn-contact {
@@ -604,6 +648,7 @@
             <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
             <ul class="nav-links">
                 <li><a class="active" href="{{ url_for('browse_products') }}">BROWSE</a></li>
+                <li><a href="{{ url_for('live_bids') }}">LIVE BIDS</a></li>
                 <li><a href="{{ url_for('add_item') }}">SELL</a></li>
             </ul>
             <div class="nav-buttons">
@@ -651,6 +696,7 @@
                 </form>
 
                 <a href="{{ url_for('add_item') }}" class="btn-add-item">+ Add Item</a>
+                <a href="{{ url_for('live_bids') }}" class="btn-add-item">View Live Bids</a>
             </div>
 
             <!-- CONTENT -->

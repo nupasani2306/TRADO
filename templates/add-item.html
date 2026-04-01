@@ -511,15 +511,40 @@
 
                         <div class="form-row">
                             <div class="form-group">
-                                <label for="price">Price (INR) <span class="required">*</span></label>
-                                <input type="number" id="price" name="price" placeholder="499.00" min="0" step="0.01" required>
-                                <div class="error-message">Please enter a valid price</div>
+                                <label for="sale_type">Sale Type <span class="required">*</span></label>
+                                <select id="sale_type" name="sale_type" required>
+                                    <option value="fixed" selected>Fixed Price</option>
+                                    <option value="auction">Auction</option>
+                                </select>
+                                <div class="error-message">Please select a sale type</div>
                             </div>
 
                             <div class="form-group">
                                 <label for="location">Location <span class="required">*</span></label>
                                 <input type="text" id="location" name="location" placeholder="e.g., New York, NY" required>
                                 <div class="error-message">Location is required</div>
+                            </div>
+                        </div>
+
+                        <div class="form-row" id="fixedPriceRow">
+                            <div class="form-group">
+                                <label for="price">Price (INR) <span class="required">*</span></label>
+                                <input type="number" id="price" name="price" placeholder="499.00" min="0" step="0.01" required>
+                                <div class="error-message">Please enter a valid price</div>
+                            </div>
+                        </div>
+
+                        <div class="form-row" id="auctionFields" style="display: none;">
+                            <div class="form-group">
+                                <label for="starting_bid">Starting Bid (INR) <span class="required">*</span></label>
+                                <input type="number" id="starting_bid" name="starting_bid" placeholder="499.00" min="0" step="0.01">
+                                <div class="error-message">Please enter a valid starting bid</div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="auction_end_time">Auction End Time <span class="required">*</span></label>
+                                <input type="datetime-local" id="auction_end_time" name="auction_end_time">
+                                <div class="error-message">Please select auction end time</div>
                             </div>
                         </div>
 
@@ -544,6 +569,28 @@
     </div>
 
     
+    <script>
+        const saleTypeSelect = document.getElementById('sale_type');
+        const fixedPriceRow = document.getElementById('fixedPriceRow');
+        const auctionFields = document.getElementById('auctionFields');
+        const priceInput = document.getElementById('price');
+        const startingBidInput = document.getElementById('starting_bid');
+        const auctionEndInput = document.getElementById('auction_end_time');
+
+        function toggleSaleTypeFields() {
+            const isAuction = saleTypeSelect.value === 'auction';
+
+            fixedPriceRow.style.display = isAuction ? 'none' : 'grid';
+            auctionFields.style.display = isAuction ? 'grid' : 'none';
+
+            priceInput.required = !isAuction;
+            startingBidInput.required = isAuction;
+            auctionEndInput.required = isAuction;
+        }
+
+        saleTypeSelect.addEventListener('change', toggleSaleTypeFields);
+        toggleSaleTypeFields();
+    </script>
 </body>
 </html>
 

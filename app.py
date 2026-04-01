@@ -115,6 +115,32 @@ def ensure_products_table() -> None:
     """Ensure products table exists. Create it via create_db.py if missing."""
     if not table_exists("products"):
         raise RuntimeError("Missing table: products. Run create_db.py to initialize the database schema.")
+    ensure_products_auction_columns()
+
+
+def ensure_products_auction_columns() -> None:
+    """Add auction-related columns to legacy products tables when missing."""
+    required_columns = {
+        "sale_type": "TEXT NOT NULL DEFAULT 'fixed'",
+        "starting_bid": "REAL",
+        "current_bid": "REAL",
+        "auction_end_time": "DATETIME",
+    }
+
+    conn = get_db_connection()
+    try:
+        rows = conn.execute("PRAGMA table_info(products)").fetchall()
+        existing_columns = {row["name"] for row in rows}
+        missing_columns = [col for col in required_columns if col not in existing_columns]
+
+        for col in missing_columns:
+            conn.execute(f"ALTER TABLE products ADD COLUMN {col} {required_columns[col]}")
+
+        # Backfill defaults for rows created before sale type existed.
+        conn.execute("UPDATE products SET sale_type = 'fixed' WHERE sale_type IS NULL OR trim(sale_type) = ''")
+        conn.commit()
+    finally:
+        conn.close()
 
 
 def seed_default_products_if_empty() -> None:
@@ -488,10 +514,11 @@ def browse_products():
     if selected_category:
         products = conn.execute(
             f"""
-            SELECT id, owner_user_id, owner_username, product_title, category, item_condition, price,
-                   location, description, image_url, created_at
+                 SELECT id, owner_user_id, owner_username, product_title, category, item_condition, price,
+                     sale_type, starting_bid, current_bid, auction_end_time,
+                     location, description, image_url, created_at
             FROM products
-            WHERE category = ?
+                 WHERE category = ? AND (sale_type IS NULL OR sale_type = 'fixed')
             ORDER BY {order_by}
             """,
             (selected_category,),
@@ -499,9 +526,11 @@ def browse_products():
     else:
         products = conn.execute(
             f"""
-            SELECT id, owner_user_id, owner_username, product_title, category, item_condition, price,
-                   location, description, image_url, created_at
+                 SELECT id, owner_user_id, owner_username, product_title, category, item_condition, price,
+                     sale_type, starting_bid, current_bid, auction_end_time,
+                     location, description, image_url, created_at
             FROM products
+                 WHERE (sale_type IS NULL OR sale_type = 'fixed')
             ORDER BY {order_by}
             """
         ).fetchall()
@@ -527,6 +556,66 @@ def browse_products():
     )
 
 
+@app.route("/live-bids")
+def live_bids():
+    current_user_id = session.get("user_id")
+    ensure_products_table()
+    ensure_wishlist_table()
+
+    selected_category = request.args.get("category", "").strip()
+
+    conn = get_db_connection()
+    now_text = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    if selected_category:
+        products = conn.execute(
+            """
+            SELECT id, owner_user_id, owner_username, product_title, category, item_condition, price,
+                   sale_type, starting_bid, current_bid, auction_end_time,
+                   location, description, image_url, created_at
+            FROM products
+            WHERE sale_type = 'auction'
+              AND category = ?
+              AND auction_end_time IS NOT NULL
+              AND auction_end_time > ?
+            ORDER BY auction_end_time ASC
+            """,
+            (selected_category, now_text),
+        ).fetchall()
+    else:
+        products = conn.execute(
+            """
+            SELECT id, owner_user_id, owner_username, product_title, category, item_condition, price,
+                   sale_type, starting_bid, current_bid, auction_end_time,
+                   location, description, image_url, created_at
+            FROM products
+            WHERE sale_type = 'auction'
+              AND auction_end_time IS NOT NULL
+              AND auction_end_time > ?
+            ORDER BY auction_end_time ASC
+            """,
+            (now_text,),
+        ).fetchall()
+
+    wishlist_product_ids = set()
+    if current_user_id:
+        wishlist_rows = conn.execute(
+            "SELECT product_id FROM wishlist WHERE user_id = ?",
+            (current_user_id,),
+        ).fetchall()
+        wishlist_product_ids = {str(row["product_id"]) for row in wishlist_rows}
+
+    conn.close()
+
+    return render_template(
+        "live-bids.html",
+        current_user_id=current_user_id,
+        products=products,
+        selected_category=selected_category,
+        wishlist_product_ids=wishlist_product_ids,
+        browse_message=request.args.get("message", "").strip(),
+    )
+
+
 @app.route("/add-item", methods=["GET", "POST"])
 def add_item():
     current_user_id = session.get("user_id")
@@ -541,27 +630,72 @@ def add_item():
     title = request.form.get("productTitle", "").strip()
     category = request.form.get("category", "").strip()
     condition = request.form.get("condition", "").strip()
+    sale_type = request.form.get("sale_type", "fixed").strip().lower()
     price_raw = request.form.get("price", "").strip()
+    starting_bid_raw = request.form.get("starting_bid", "").strip()
+    auction_end_time_raw = request.form.get("auction_end_time", "").strip()
     location = request.form.get("location", "").strip()
     description = request.form.get("description", "").strip()
 
-    if not all([title, category, condition, price_raw, location, description]):
+    if sale_type not in {"fixed", "auction"}:
+        sale_type = "fixed"
+
+    if not all([title, category, condition, location, description]):
         return render_template(
             "add-item.html",
             current_user_id=current_user_id,
             form_error="Please fill in all required fields.",
         )
 
-    try:
-        price = float(price_raw)
-        if price < 0:
-            raise ValueError("negative")
-    except Exception:
-        return render_template(
-            "add-item.html",
-            current_user_id=current_user_id,
-            form_error="Please enter a valid price.",
-        )
+    price = 0.0
+    starting_bid = None
+    current_bid = None
+    auction_end_time = None
+
+    if sale_type == "fixed":
+        try:
+            price = float(price_raw)
+            if price < 0:
+                raise ValueError("negative")
+        except Exception:
+            return render_template(
+                "add-item.html",
+                current_user_id=current_user_id,
+                form_error="Please enter a valid price.",
+            )
+    else:
+        if not starting_bid_raw or not auction_end_time_raw:
+            return render_template(
+                "add-item.html",
+                current_user_id=current_user_id,
+                form_error="Please enter starting bid and auction end time.",
+            )
+
+        try:
+            starting_bid = float(starting_bid_raw)
+            if starting_bid < 0:
+                raise ValueError("negative")
+        except Exception:
+            return render_template(
+                "add-item.html",
+                current_user_id=current_user_id,
+                form_error="Please enter a valid starting bid.",
+            )
+
+        try:
+            end_dt = datetime.fromisoformat(auction_end_time_raw)
+            if end_dt <= datetime.now():
+                raise ValueError("past")
+            auction_end_time = end_dt.strftime("%Y-%m-%d %H:%M:%S")
+        except Exception:
+            return render_template(
+                "add-item.html",
+                current_user_id=current_user_id,
+                form_error="Please select a valid future auction end time.",
+            )
+
+        current_bid = starting_bid
+        price = starting_bid
 
     image_url = None
     uploaded_images = request.files.getlist("images")
@@ -600,9 +734,10 @@ def add_item():
         """
         INSERT INTO products (
             owner_user_id, owner_username, product_title, category,
-            item_condition, price, location, description, image_url, created_at
+            item_condition, price, sale_type, starting_bid, current_bid, auction_end_time,
+            location, description, image_url, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             int(current_user_id),
@@ -611,6 +746,10 @@ def add_item():
             category,
             condition,
             price,
+            sale_type,
+            starting_bid,
+            current_bid,
+            auction_end_time,
             location,
             description,
             image_url,
@@ -621,6 +760,75 @@ def add_item():
     conn.close()
 
     return redirect(url_for("browse_products", message="Product added successfully."))
+
+
+@app.route("/bid", methods=["POST"])
+def place_bid():
+    current_user_id = session.get("user_id")
+    if not current_user_id:
+        return redirect(url_for("login"))
+
+    ensure_products_table()
+
+    product_id = request.form.get("product_id", "").strip()
+    bid_amount_raw = request.form.get("bid_amount", "").strip()
+    if not product_id or not bid_amount_raw:
+        return redirect(url_for("live_bids", message="Please enter a bid amount."))
+
+    try:
+        bid_amount = float(bid_amount_raw)
+    except Exception:
+        return redirect(url_for("live_bids", message="Invalid bid amount."))
+
+    conn = get_db_connection()
+    product = conn.execute(
+        """
+        SELECT id, owner_user_id, sale_type, starting_bid, current_bid, auction_end_time
+        FROM products
+        WHERE id = ?
+        """,
+        (product_id,),
+    ).fetchone()
+
+    if not product:
+        conn.close()
+        return redirect(url_for("live_bids", message="Product not found."))
+
+    if int(product["owner_user_id"] or 0) == int(current_user_id):
+        conn.close()
+        return redirect(url_for("live_bids", message="You cannot bid on your own item."))
+
+    if (product["sale_type"] or "fixed") != "auction":
+        conn.close()
+        return redirect(url_for("live_bids", message="Bidding is available only for auction items."))
+
+    end_time_value = (product["auction_end_time"] or "").strip()
+    if end_time_value:
+        try:
+            if datetime.fromisoformat(end_time_value) <= datetime.now():
+                conn.close()
+                return redirect(url_for("live_bids", message="This auction has ended."))
+        except Exception:
+            pass
+
+    min_bid = product["current_bid"]
+    if min_bid is None:
+        min_bid = product["starting_bid"]
+    if min_bid is None:
+        min_bid = 0
+
+    if bid_amount <= float(min_bid):
+        conn.close()
+        return redirect(url_for("live_bids", message="Your bid must be higher than the current bid."))
+
+    conn.execute(
+        "UPDATE products SET current_bid = ? WHERE id = ?",
+        (bid_amount, product_id),
+    )
+    conn.commit()
+    conn.close()
+
+    return redirect(url_for("live_bids", message="Bid placed successfully."))
 
 
 @app.route("/admin-dashboard")
@@ -907,4 +1115,4 @@ def static_assets(filename: str):
 
 
 if __name__ == "__main__":
-    app.run(debug=True, use_reloader=False)
+    app.run(debug=True, use_reloader=True)

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Bids - TRADO</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static_assets', filename='styles.css') }}">
+
+    <style>
+        .browse-container {
+            max-width: 1200px;
+            margin: 3rem auto;
+            padding: 0 1rem;
+        }
+
+        .browse-main-wrapper {
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .browse-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            width: 260px;
+            flex-shrink: 0;
+        }
+
+        .browse-filter {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .browse-filter select {
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--color-grey-light);
+            border-radius: 8px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.95rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .btn-add-item {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, var(--color-green-dark) 0%, var(--color-green-light) 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: block;
+            text-align: center;
+        }
+
+        .btn-add-item:hover {
+            box-shadow: 0 8px 20px rgba(26, 122, 74, 0.3);
+            transform: translateY(-2px);
+        }
+
+        .browse-content {
+            flex: 1;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .product-card {
+            background: var(--color-white);
+            min-width: 340px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow-soft);
+            transition: all 0.3s ease;
+        }
+
+        .product-card:hover {
+            box-shadow: var(--shadow-medium);
+            transform: translateY(-8px);
+        }
+
+        .product-image-container {
+            width: 100%;
+            height: 150px;
+            overflow: hidden;
+            background: var(--color-grey-light);
+            position: relative;
+        }
+
+        .product-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .product-condition-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.4rem 0.8rem;
+            background: var(--color-green-dark);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .product-card-content {
+            padding: 1rem;
+        }
+
+        .product-category {
+            display: inline-block;
+            font-size: 0.75rem;
+            color: var(--color-green-dark);
+            background: linear-gradient(135deg, rgba(26, 122, 74, 0.1) 0%, rgba(79, 181, 136, 0.1) 100%);
+            padding: 0.3rem 0.7rem;
+            border-radius: 20px;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .product-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--color-black);
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+        }
+
+        .product-price {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--color-green-dark);
+            margin-bottom: 0.45rem;
+        }
+
+        .auction-meta {
+            font-size: 0.85rem;
+            color: var(--color-neutral-grey);
+            margin-bottom: 0.75rem;
+        }
+
+        .product-description {
+            font-size: 0.9rem;
+            color: var(--color-neutral-grey);
+            margin-bottom: 0.75rem;
+            line-height: 1.4;
+        }
+
+        .product-location {
+            font-size: 0.85rem;
+            color: var(--color-neutral-grey);
+            margin-bottom: 0.6rem;
+        }
+
+        .seller-link {
+            color: var(--color-green-dark);
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+        .product-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--color-grey-light);
+        }
+
+        .bid-form {
+            display: flex;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .bid-input {
+            flex: 1;
+            padding: 0.55rem 0.65rem;
+            border: 2px solid var(--color-grey-light);
+            border-radius: 6px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.88rem;
+        }
+
+        .btn-bid {
+            padding: 0.6rem 0.9rem;
+            background: #0f766e;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.88rem;
+            white-space: nowrap;
+        }
+
+        .btn-contact {
+            width: 100%;
+            padding: 0.6rem;
+            background: var(--color-green-dark);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+            text-align: center;
+            text-decoration: none;
+            box-sizing: border-box;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            background: var(--color-grey-light);
+            border-radius: 12px;
+        }
+
+        @media (max-width: 980px) {
+            .browse-main-wrapper {
+                flex-direction: column;
+            }
+
+            .browse-controls {
+                width: 100%;
+            }
+
+            .products-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .product-card {
+                min-width: 0;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .products-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="{{ url_for('home') }}" class="nav-logo">TRADO</a>
+            <ul class="nav-links">
+                <li><a href="{{ url_for('browse_products') }}">BROWSE</a></li>
+                <li><a class="active" href="{{ url_for('live_bids') }}">LIVE BIDS</a></li>
+                <li><a href="{{ url_for('add_item') }}">SELL</a></li>
+            </ul>
+            <div class="nav-buttons">
+                {% if current_user_id %}
+                    <a href="{{ url_for('profile') }}" class="nav-profile-avatar" title="Go to profile">👤</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn-login">Login</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="browse-container">
+        {% if browse_message %}
+            <div class="empty-state" style="padding: 1rem; margin: 0 0 1rem 0;">
+                <p style="margin: 0; color: var(--color-green-dark); font-weight: 600;">{{ browse_message }}</p>
+            </div>
+        {% endif %}
+
+        <div class="browse-main-wrapper">
+            <div class="browse-controls">
+                <form class="browse-filter" method="get" action="{{ url_for('live_bids') }}">
+                    <select name="category">
+                        <option value="" {% if not selected_category %}selected{% endif %}>All Categories</option>
+                        <option value="Electronics" {% if selected_category == 'Electronics' %}selected{% endif %}>Electronics</option>
+                        <option value="Clothing" {% if selected_category == 'Clothing' %}selected{% endif %}>Clothing & Accessories</option>
+                        <option value="Furniture" {% if selected_category == 'Furniture' %}selected{% endif %}>Furniture</option>
+                        <option value="Books" {% if selected_category == 'Books' %}selected{% endif %}>Books & Media</option>
+                        <option value="Sports" {% if selected_category == 'Sports' %}selected{% endif %}>Sports & Outdoors</option>
+                        <option value="Home" {% if selected_category == 'Home' %}selected{% endif %}>Home & Garden</option>
+                        <option value="Toys" {% if selected_category == 'Toys' %}selected{% endif %}>Toys & Games</option>
+                        <option value="Other" {% if selected_category == 'Other' %}selected{% endif %}>Other</option>
+                    </select>
+                    <button type="submit" class="btn-add-item" style="width: 100%;">Apply</button>
+                </form>
+
+                <a href="{{ url_for('browse_products') }}" class="btn-add-item">Fixed Price Items</a>
+            </div>
+
+            <div class="browse-content">
+                {% if products and products|length > 0 %}
+                <div class="products-grid">
+                    {% for product in products %}
+                    <article class="product-card">
+                        <div class="product-image-container">
+                            {% if product['image_url'] %}
+                                <img src="{{ product['image_url'] }}" alt="{{ product['product_title'] }}" class="product-image">
+                            {% else %}
+                                <div class="product-image" style="display: flex; align-items: center; justify-content: center; background: #d1fae5; color: #065f46; font-weight: 700;">No Image</div>
+                            {% endif %}
+                            <span class="product-condition-badge">{{ product['item_condition'] or 'N/A' }}</span>
+                        </div>
+                        <div class="product-card-content">
+                            <span class="product-category">{{ product['category'] or 'Other' }}</span>
+                            <h3 class="product-title">{{ product['product_title'] }}</h3>
+                            <div class="product-price">Current Bid: Rs. {{ '%.2f'|format((product['current_bid'] if product['current_bid'] is not none else product['starting_bid']) or 0) }}</div>
+                            <div class="auction-meta">Auction ends: {{ product['auction_end_time'] or 'Not set' }}</div>
+                            <p class="product-description">{{ (product['description'] or 'No description provided.')[:120] }}</p>
+                            <div class="product-location">Location: {{ product['location'] or 'Unknown' }}</div>
+                            <div class="product-location">
+                                Seller:
+                                {% if product['owner_user_id'] and product['owner_user_id'] > 0 %}
+                                    <a href="/seller/{{ product['owner_user_id'] }}" class="seller-link">{{ product['owner_username'] or 'Seller' }}</a>
+                                {% else %}
+                                    <span>{{ product['owner_username'] or 'Seller' }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="product-actions">
+                                {% if current_user_id %}
+                                    {% if product['owner_user_id'] != current_user_id %}
+                                    {% set base_bid = product['current_bid'] if product['current_bid'] is not none else ((product['starting_bid'] if product['starting_bid'] is not none else 0)) %}
+                                    <form method="post" action="{{ url_for('place_bid') }}" class="bid-form">
+                                        <input type="hidden" name="product_id" value="{{ product['id'] }}">
+                                        <input class="bid-input" type="number" name="bid_amount" min="{{ '%.2f'|format(base_bid + 0.01) }}" step="0.01" placeholder="Bid > {{ '%.2f'|format(base_bid) }}" required>
+                                        <button class="btn-bid" type="submit">Place Bid</button>
+                                    </form>
+                                    <form method="post" action="{{ url_for('wishlist_add_form') }}">
+                                        <input type="hidden" name="product_id" value="{{ product['id'] }}">
+                                        <button class="btn-contact" type="submit">
+                                            {% if product['id']|string in wishlist_product_ids %}In Wishlist{% else %}Add to Wishlist{% endif %}
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <a href="{{ url_for('profile') }}" class="btn-contact">Manage in Profile</a>
+                                    {% endif %}
+                                {% else %}
+                                <a href="{{ url_for('login') }}" class="btn-contact">Login to Bid</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state" style="display: block;">
+                    <h2>No live auctions right now</h2>
+                    <p>Create an auction item from the Sell page to start receiving bids.</p>
+                    <a href="{{ url_for('add_item') }}" class="btn-add-item" style="max-width: 220px; margin: 1rem auto 0;">Start Auction</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
