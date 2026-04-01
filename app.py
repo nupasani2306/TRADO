@@ -836,7 +836,51 @@ def admin_dashboard():
     current_user_id = session.get("user_id")
     if not current_user_id or not is_admin_session():
         return redirect(url_for("login"))
-    return render_template("admin-dashboard.html", current_user_id=current_user_id)
+
+    ensure_profile_columns()
+    ensure_complaints_table()
+
+    conn = get_db_connection()
+    complaints = conn.execute(
+        """
+        SELECT c.id, c.complaint_code, c.complaint_type, c.title, c.complaint_text,
+               c.priority, c.status, c.created_at,
+               u.username, u.email
+        FROM complaints c
+        LEFT JOIN users u ON u.id = c.user_id
+        ORDER BY c.created_at DESC
+        """
+    ).fetchall()
+
+    users = conn.execute(
+        """
+        SELECT id, username, email, first_name, last_name, phone, city, created_at
+        FROM users
+        ORDER BY created_at DESC
+        """
+    ).fetchall()
+    conn.close()
+
+    status_counts = {"open": 0, "in_progress": 0, "resolved": 0}
+    for complaint in complaints:
+        normalized_status = str(complaint["status"] or "open").strip().lower()
+        if normalized_status in status_counts:
+            status_counts[normalized_status] += 1
+
+    metrics = {
+        "total": len(complaints),
+        "open": status_counts["open"],
+        "in_progress": status_counts["in_progress"],
+        "resolved": status_counts["resolved"],
+    }
+
+    return render_template(
+        "admin-dashboard.html",
+        current_user_id=current_user_id,
+        complaints=complaints,
+        users=users,
+        metrics=metrics,
+    )
 
 
 @app.route("/profile", methods=["GET", "POST"])
@@ -1115,4 +1159,4 @@ def static_assets(filename: str):
 
 
 if __name__ == "__main__":
-    app.run(debug=True, use_reloader=True)
+    app.run(host='0.0.0.0', port=5000, debug=True)

@@ -210,19 +210,19 @@
         <section class="metrics">
             <article class="metric-card">
                 <p class="metric-label">Total Complaints</p>
-                <p class="metric-value" id="metricTotal">0</p>
+                <p class="metric-value" id="metricTotal">{{ metrics.total }}</p>
             </article>
             <article class="metric-card">
                 <p class="metric-label">Open Complaints</p>
-                <p class="metric-value" id="metricOpen">0</p>
+                <p class="metric-value" id="metricOpen">{{ metrics.open }}</p>
             </article>
             <article class="metric-card">
                 <p class="metric-label">In Progress</p>
-                <p class="metric-value" id="metricProgress">0</p>
+                <p class="metric-value" id="metricProgress">{{ metrics.in_progress }}</p>
             </article>
             <article class="metric-card">
                 <p class="metric-label">Resolved</p>
-                <p class="metric-value" id="metricResolved">0</p>
+                <p class="metric-value" id="metricResolved">{{ metrics.resolved }}</p>
             </article>
         </section>
 
@@ -255,9 +255,44 @@
                         </tr>
                     </thead>
                     <tbody id="complaintsBody">
-                        <tr>
-                            <td colspan="8">Loading complaints...</td>
-                        </tr>
+                        {% if complaints %}
+                            {% for complaint in complaints %}
+                            {% set status_value = (complaint.status or 'open')|lower %}
+                            <tr>
+                                <td>{{ complaint.complaint_code or complaint.id }}</td>
+                                <td>{{ complaint.username or complaint.email or 'Unknown user' }}</td>
+                                <td>{{ complaint.complaint_type or 'other' }}</td>
+                                <td>
+                                    <strong>{{ complaint.title or 'Untitled complaint' }}</strong><br>
+                                    {{ complaint.complaint_text }}
+                                </td>
+                                <td>
+                                    {% if (complaint.priority or '')|lower == 'high' %}
+                                        <span class="status-badge status-high">High</span>
+                                    {% else %}
+                                        {{ complaint.priority or 'medium' }}
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if status_value == 'resolved' %}
+                                        <span class="status-badge status-resolved">Resolved</span>
+                                    {% elif status_value == 'in_progress' %}
+                                        <span class="status-badge status-progress">In Progress</span>
+                                    {% else %}
+                                        <span class="status-badge status-open">Open</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ complaint.created_at or '-' }}</td>
+                                <td>
+                                    <button class="action-btn secondary" type="button" disabled>View</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="8">No complaints found.</td>
+                            </tr>
+                        {% endif %}
                     </tbody>
                 </table>
             </div>
@@ -282,9 +317,26 @@
                         </tr>
                     </thead>
                     <tbody id="usersBody">
-                        <tr>
-                            <td colspan="8">Loading users...</td>
-                        </tr>
+                        {% if users %}
+                            {% for user in users %}
+                            <tr>
+                                <td>{{ user.id }}</td>
+                                <td>{{ user.username or '-' }}</td>
+                                <td>{{ user.email or '-' }}</td>
+                                <td>{{ (user.first_name or '') ~ ' ' ~ (user.last_name or '') }}</td>
+                                <td>{{ user.phone or '-' }}</td>
+                                <td>{{ user.city or '-' }}</td>
+                                <td>{{ user.created_at or '-' }}</td>
+                                <td>
+                                    <button class="action-btn secondary" type="button" disabled>View</button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="8">No users found.</td>
+                            </tr>
+                        {% endif %}
                     </tbody>
                 </table>
             </div>
