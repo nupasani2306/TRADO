@@ -10,6 +10,26 @@
     <link rel="stylesheet" href="{{ url_for('static_assets', filename='styles.css') }}">
 
     <style>
+        nav .nav-container {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        nav .nav-logo {
+            justify-self: start;
+        }
+
+        nav .nav-links {
+            justify-self: center;
+        }
+
+        nav .nav-buttons {
+            justify-self: end;
+            margin-left: 0;
+        }
+
         .browse-container {
             max-width: 1200px;
             margin: 3rem auto;
@@ -247,6 +267,10 @@
         }
 
         @media (max-width: 640px) {
+            nav .nav-container {
+                display: flex;
+            }
+
             .products-grid {
                 grid-template-columns: 1fr;
             }

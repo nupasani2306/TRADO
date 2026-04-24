@@ -85,6 +85,22 @@ def create_database() -> None:
         """
     )
 
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS seller_reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            reviewer_user_id INTEGER NOT NULL,
+            seller_user_id INTEGER NOT NULL,
+            rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+            review_text TEXT NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (reviewer_user_id, seller_user_id),
+            FOREIGN KEY (reviewer_user_id) REFERENCES users (id) ON DELETE CASCADE,
+            FOREIGN KEY (seller_user_id) REFERENCES users (id) ON DELETE CASCADE
+        )
+        """
+    )
+
     connection.commit()
     connection.close()
     print(f"Database ready at: {DB_PATH}")

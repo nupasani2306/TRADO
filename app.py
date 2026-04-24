@@ -217,6 +217,32 @@ def ensure_complaints_table() -> None:
         raise RuntimeError("Missing table: complaints. Run create_db.py to initialize the database schema.")
 
 
+def ensure_seller_reviews_table() -> None:
+    """Ensure seller_reviews table exists for public seller feedback."""
+    conn = get_db_connection()
+    try:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS seller_reviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                reviewer_user_id INTEGER NOT NULL,
+                seller_user_id INTEGER NOT NULL,
+                rating INTEGER NOT NULL,
+                review_text TEXT NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(reviewer_user_id, seller_user_id),
+                CHECK (rating BETWEEN 1 AND 5),
+                CHECK (reviewer_user_id <> seller_user_id),
+                FOREIGN KEY (reviewer_user_id) REFERENCES users (id) ON DELETE CASCADE,
+                FOREIGN KEY (seller_user_id) REFERENCES users (id) ON DELETE CASCADE
+            )
+            """
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def is_admin_session() -> bool:
     return (session.get("username") or "").strip().lower() == "admin"
 
@@ -897,6 +923,8 @@ def admin_delete_user(user_id: int):
     if int(current_user_id) == user_id:
         return redirect(url_for("admin_dashboard", error="You cannot delete your own admin account."))
 
+    ensure_seller_reviews_table()
+
     conn = get_db_connection()
     try:
         user = conn.execute(
@@ -915,6 +943,7 @@ def admin_delete_user(user_id: int):
         conn.execute("DELETE FROM complaints WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM wishlist WHERE user_id = ?", (user_id,))
         conn.execute("DELETE FROM products WHERE owner_user_id = ?", (user_id,))
+        conn.execute("DELETE FROM seller_reviews WHERE reviewer_user_id = ? OR seller_user_id = ?", (user_id, user_id))
         conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
         conn.commit()
     except sqlite3.Error:
@@ -1135,6 +1164,7 @@ def seller_details(seller_id):
     current_user_id = session.get("user_id")
     ensure_profile_columns()
     ensure_products_table()
+    ensure_seller_reviews_table()
 
     if seller_id <= 0:
         return redirect(url_for("browse_products", message="Seller details are unavailable for this listing."))
@@ -1168,6 +1198,30 @@ def seller_details(seller_id):
         """,
         (seller_id,),
     ).fetchall()
+
+    reviews = conn.execute(
+        """
+        SELECT sr.id, sr.rating, sr.review_text, sr.created_at,
+               u.id AS reviewer_id,
+               u.username AS reviewer_username,
+               u.first_name AS reviewer_first_name,
+               u.last_name AS reviewer_last_name
+        FROM seller_reviews sr
+        LEFT JOIN users u ON u.id = sr.reviewer_user_id
+        WHERE sr.seller_user_id = ?
+        ORDER BY sr.created_at DESC
+        """,
+        (seller_id,),
+    ).fetchall()
+
+    rating_summary = conn.execute(
+        """
+        SELECT COUNT(*) AS total_reviews, AVG(rating) AS average_rating
+        FROM seller_reviews
+        WHERE seller_user_id = ?
+        """,
+        (seller_id,),
+    ).fetchone()
     conn.close()
 
     return render_template(
@@ -1176,7 +1230,86 @@ def seller_details(seller_id):
         seller=seller,
         listing_count=listing_count,
         recent_products=recent_products,
+        reviews=reviews,
+        total_reviews=int((rating_summary["total_reviews"] if rating_summary else 0) or 0),
+        average_rating=(rating_summary["average_rating"] if rating_summary else None),
+        seller_message=request.args.get("message", "").strip(),
+        seller_error=request.args.get("error", "").strip(),
     )
+
+
+@app.route("/seller/<int:seller_id>/review", methods=["POST"])
+def submit_seller_review(seller_id: int):
+    current_user_id = session.get("user_id")
+    if not current_user_id:
+        return redirect(url_for("login"))
+
+    ensure_profile_columns()
+    ensure_seller_reviews_table()
+
+    if seller_id <= 0:
+        return redirect(url_for("browse_products", message="Seller not found."))
+
+    if int(current_user_id) == int(seller_id):
+        return redirect(url_for("seller_details", seller_id=seller_id, error="You cannot review your own profile."))
+
+    rating_raw = request.form.get("rating", "").strip()
+    review_text = request.form.get("review_text", "").strip()
+
+    try:
+        rating_value = int(rating_raw)
+    except Exception:
+        return redirect(url_for("seller_details", seller_id=seller_id, error="Please select a valid rating."))
+
+    if rating_value < 1 or rating_value > 5:
+        return redirect(url_for("seller_details", seller_id=seller_id, error="Rating must be between 1 and 5."))
+
+    if not review_text:
+        return redirect(url_for("seller_details", seller_id=seller_id, error="Please write a review before submitting."))
+
+    if len(review_text) > 800:
+        return redirect(url_for("seller_details", seller_id=seller_id, error="Review must be 800 characters or fewer."))
+
+    conn = get_db_connection()
+    try:
+        seller_exists = conn.execute(
+            "SELECT id FROM users WHERE id = ? LIMIT 1",
+            (seller_id,),
+        ).fetchone()
+        if not seller_exists:
+            return redirect(url_for("browse_products", message="Seller not found."))
+
+        existing_review = conn.execute(
+            """
+            SELECT id FROM seller_reviews
+            WHERE reviewer_user_id = ? AND seller_user_id = ?
+            LIMIT 1
+            """,
+            (int(current_user_id), int(seller_id)),
+        ).fetchone()
+
+        conn.execute(
+            """
+            INSERT INTO seller_reviews (reviewer_user_id, seller_user_id, rating, review_text, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(reviewer_user_id, seller_user_id)
+            DO UPDATE SET
+                rating = excluded.rating,
+                review_text = excluded.review_text,
+                created_at = excluded.created_at
+            """,
+            (int(current_user_id), int(seller_id), rating_value, review_text, datetime.now()),
+        )
+        conn.commit()
+    except sqlite3.Error:
+        conn.rollback()
+        return redirect(url_for("seller_details", seller_id=seller_id, error="Could not save your review. Please try again."))
+    finally:
+        conn.close()
+
+    if existing_review:
+        return redirect(url_for("seller_details", seller_id=seller_id, message="Your review was updated."))
+    return redirect(url_for("seller_details", seller_id=seller_id, message="Thank you. Your review has been posted."))
 
 
 @app.route("/screen1")
